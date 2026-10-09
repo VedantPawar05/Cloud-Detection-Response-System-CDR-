@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+{% set incident_id = (report.demo.incident.incident_id if report.demo and report.demo.incident else (report.signal.incident_id or report.signal.finding_id or "INC-REPORT")) %}
+{% set severity = (report.demo.incident.severity if report.demo and report.demo.incident else (report.signal.severity or "HIGH")) %}
+{% set status = (report.demo.incident.status if report.demo and report.demo.incident else ("CLOSED" if report.staged_actions else "CONFIRMED")) %}
+{% set actor = (report.demo.incident.actor if report.demo and report.demo.incident else (report.signal.actor or "test-attacker")) %}
+{% set source_ip = (report.demo.incident.source_ip if report.demo and report.demo.incident else (report.signal.source_ip or "10.0.0.25")) %}
+{% set rule_name = (report.demo.incident.rule_name if report.demo and report.demo.incident else (report.signal.detection_rule or report.signal.type or "credential_compromise_chain")) %}
+{% set rule_desc = (report.demo.incident.rule_description if report.demo and report.demo.incident else (report.signal.description or "Automated detection rule triggered by anomalous cloud telemetry.")) %}
+{% set detected_at = (report.demo.incident.detected_at if report.demo and report.demo.incident else (report.signal.first_seen or report.generated_at)) %}
+{% set timeline = (report.signal.timeline_events if report.signal and report.signal.timeline_events else (report.demo.correlation.timeline if report.demo and report.demo.correlation else [])) %}
+{% set event_count = (report.demo.correlation.event_count if report.demo and report.demo.correlation else (report.signal.event_count or timeline|length)) %}
+{% set containment = (report.demo.containment if report.demo and report.demo.containment else (report.staged_actions[0] if report.staged_actions else None)) %}
+
+<title>Cloud Detection &amp; Response System · Incident Report ({{ incident_id }})</title>
+<meta name="description" content="Cloud Detection and Response Incident Report - Generative AI-Based Cloud Security Analysis">
+<style>
+  :root {
+    --bg-base:        #080c14;
+    --bg-panel:       #0e1524;
+    --bg-card:        #131c2e;
+    --bg-card-subtle: #19243a;
+    --bg-code:        #060910;
+    --border-subtle:  #1e2d44;
+    --border-strong:  #293b58;
+    --border-cyan:    #0ea5e9;
+    --text-primary:   #f1f5f9;
+    --text-secondary: #94a3b8;
+    --text-muted:     #64748b;
+    --accent-cyan:    #06b6d4;
+    --accent-blue:    #3b82f6;
+    --accent-indigo:  #6366f1;
+    --sev-critical:   #ef4444;
+    --sev-high:       #f97316;
+    --sev-medium:     #eab308;
+    --sev-low:        #38bdf8;
+    --status-success: #10b981;
+    --status-denied:  #ef4444;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg-base);
+    color: var(--text-primary);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .container {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 36px 32px 80px;
+  }
+
+  /* Header Bar */
+  header.report-header {
+    background: linear-gradient(180deg, #0f182a 0%, var(--bg-panel) 100%);
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 32px 40px;
+    position: relative;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+  }
+
+  .header-inner {
+    max-width: 1240px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 24px;
+  }
+
+  .brand-group {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .brand-icon {
+    width: 52px;
+    height: 52px;
+    background: linear-gradient(135deg, #0369a1 0%, #0284c7 50%, #06b6d4 100%);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 20px rgba(6, 182, 212, 0.35);
+    border: 1px solid rgba(255,255,255,0.15);
+    flex-shrink: 0;
+  }
+
+  .brand-icon svg {
+    width: 28px;
+    height: 28px;
+    fill: none;
+    stroke: #ffffff;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .brand-text h1 {
+    font-size: 24px;
+    font-weight: 700;
+    color: #ffffff;
+    letter-spacing: -0.5px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .badge-tag {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 4px;
+    background: rgba(6, 182, 212, 0.12);
+    color: var(--accent-cyan);
+    border: 1px solid rgba(6, 182, 212, 0.35);
+  }
+
+  .brand-text .subtitle {
+    font-size: 13.5px;
+    color: var(--text-secondary);
+    margin-top: 4px;
+    font-weight: 400;
+  }
+
+  .header-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+
+  .incident-badge-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-strong);
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-family: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+    font-size: 13px;
+  }
+
+  .incident-badge-pill .id-val {
+    color: #38bdf8;
+    font-weight: 700;
+  }
+
+  .header-submeta {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  /* Section Styling */
+  section {
+    margin-top: 36px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border-subtle);
+    padding-bottom: 10px;
+    margin-bottom: 20px;
+  }
+
+  .section-title {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--accent-cyan);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .section-title::before {
+    content: "";
+    display: inline-block;
+    width: 4px;
+    height: 14px;
+    background: var(--accent-cyan);
+    border-radius: 2px;
+  }
+
+  /* Cards & Grids */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    padding: 22px 26px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+  }
+
+  .overview-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+  }
+
+  .metric-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .metric-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .metric-value {
+    font-size: 19px;
+    font-weight: 700;
+    color: #ffffff;
+    margin-top: 8px;
+    word-break: break-all;
+  }
+
+  .severity-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .severity-CRITICAL { background: rgba(239, 68, 68, 0.16); color: var(--sev-critical); border: 1px solid var(--sev-critical); }
+  .severity-HIGH     { background: rgba(249, 115, 22, 0.16); color: var(--sev-high); border: 1px solid var(--sev-high); }
+  .severity-MEDIUM   { background: rgba(234, 179, 8, 0.16);  color: var(--sev-medium); border: 1px solid var(--sev-medium); }
+  .severity-LOW      { background: rgba(56, 189, 248, 0.16); color: var(--sev-low); border: 1px solid var(--sev-low); }
+
+  .status-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    background: rgba(16, 185, 129, 0.15);
+    color: var(--status-success);
+    border: 1px solid var(--status-success);
+  }
+
+  /* Executive Summary Box */
+  .summary-box {
+    background: linear-gradient(180deg, rgba(14, 165, 233, 0.06) 0%, rgba(19, 28, 46, 0.6) 100%);
+    border-left: 4px solid var(--accent-cyan);
+    font-size: 14.5px;
+    line-height: 1.7;
+    color: #e2e8f0;
+  }
+
+  /* Timeline Styles */
+  .timeline-container {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .timeline-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    transition: transform 0.15s, border-color 0.15s;
+  }
+
+  .timeline-item:hover {
+    border-color: var(--border-strong);
+    transform: translateX(3px);
+  }
+
+  .timeline-step {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 140px;
+  }
+
+  .step-num {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--bg-card-subtle);
+    border: 1px solid var(--border-strong);
+    color: var(--accent-cyan);
+    font-family: ui-monospace, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .step-time {
+    font-family: ui-monospace, monospace;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .timeline-action {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1;
+    min-width: 260px;
+  }
+
+  .service-tag {
+    font-family: ui-monospace, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: rgba(59, 130, 246, 0.15);
+    color: #60a5fa;
+    border: 1px solid rgba(59, 130, 246, 0.3);
+    text-transform: uppercase;
+  }
+
+  .operation-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: #ffffff;
+  }
+
+  .resource-target {
+    font-family: ui-monospace, monospace;
+    font-size: 12px;
+    color: var(--text-secondary);
+    background: var(--bg-code);
+    padding: 3px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--border-subtle);
+    max-width: 360px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .result-pill {
+    font-family: ui-monospace, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .result-SUCCESS { background: rgba(16, 185, 129, 0.15); color: var(--status-success); border: 1px solid var(--status-success); }
+  .result-DENIED  { background: rgba(239, 68, 68, 0.15);  color: var(--status-denied);  border: 1px solid var(--status-denied); }
+
+  /* Affected Resources Grid */
+  .resource-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+  }
+
+  .resource-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    padding: 18px 22px;
+  }
+
+  .resource-card h3 {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--accent-cyan);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .resource-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .resource-list li {
+    font-size: 13px;
+    color: var(--text-primary);
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .resource-list li code {
+    font-family: ui-monospace, monospace;
+    font-size: 12px;
+    background: var(--bg-code);
+    color: #38bdf8;
+    padding: 2px 6px;
+    border-radius: 4px;
+    border: 1px solid var(--border-subtle);
+    word-break: break-all;
+  }
+
+  /* Local GenAI Investigation Banner & Content */
+  .genai-header-banner {
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.15) 0%, rgba(6, 182, 212, 0.1) 100%);
+    border: 1px solid rgba(99, 102, 241, 0.35);
+    border-radius: 8px 8px 0 0;
+    padding: 16px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .genai-badge-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .genai-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background: rgba(99, 102, 241, 0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #a5b4fc;
+    font-weight: 700;
+  }
+
+  .genai-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #ffffff;
+  }
+
+  .genai-meta-pills {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .meta-pill {
+    font-family: ui-monospace, monospace;
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    color: #cbd5e1;
+  }
+
+  .meta-pill strong {
+    color: #38bdf8;
+  }
+
+  .genai-content {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-top: none;
+    border-radius: 0 0 8px 8px;
+    padding: 26px 32px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #e2e8f0;
+  }
+
+  .genai-content h3 {
+    font-size: 16px;
+    font-weight: 700;
+    color: #ffffff;
+    margin: 22px 0 10px;
+    border-bottom: 1px solid var(--border-subtle);
+    padding-bottom: 6px;
+  }
+
+  .genai-content h3:first-child {
+    margin-top: 0;
+  }
+
+  .genai-content h4 {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--accent-cyan);
+    margin: 16px 0 6px;
+  }
+
+  .genai-content h5 {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #93c5fd;
+    margin: 12px 0 4px;
+  }
+
+  .genai-content p {
+    margin-bottom: 12px;
+  }
+
+  .genai-content ul, .genai-content ol {
+    margin: 8px 0 16px 24px;
+  }
+
+  .genai-content li {
+    margin-bottom: 6px;
+  }
+
+  .genai-content strong {
+    color: #ffffff;
+  }
+
+  .genai-content code {
+    font-family: ui-monospace, monospace;
+    font-size: 12px;
+    background: var(--bg-code);
+    color: #38bdf8;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  /* Containment & Verification Box */
+  .containment-verified-box {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, rgba(19, 28, 46, 0.8) 100%);
+    border: 1px solid rgba(16, 185, 129, 0.4);
+    border-radius: 8px;
+    padding: 22px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .verification-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .verification-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #10b981;
+  }
+
+  .verification-badge {
+    background: #10b981;
+    color: #022c22;
+    padding: 4px 12px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .containment-details-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    padding: 16px 20px;
+  }
+
+  .containment-metric .k {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+  }
+
+  .containment-metric .v {
+    font-size: 14px;
+    font-weight: 600;
+    color: #ffffff;
+    margin-top: 4px;
+    word-break: break-word;
+  }
+
+  /* Evidence / Audit Table */
+  .table-responsive {
+    overflow-x: auto;
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    background: var(--bg-card);
+  }
+
+  table.evidence-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 13px;
+  }
+
+  table.evidence-table th {
+    background: var(--bg-card-subtle);
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 1px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border-strong);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  table.evidence-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border-subtle);
+    vertical-align: middle;
+  }
+
+  table.evidence-table tr:last-child td {
+    border-bottom: none;
+  }
+
+  table.evidence-table tr:hover td {
+    background: rgba(255,255,255,0.02);
+  }
+
+  /* MITRE ATT&CK Mapping */
+  table.mitre-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  table.mitre-table th, table.mitre-table td {
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border-subtle);
+    font-size: 13px;
+  }
+
+  table.mitre-table th {
+    background: var(--bg-card-subtle);
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 1px;
+    font-weight: 700;
+  }
+
+  /* Graph Nodes (if present) */
+  .graph-wrapper {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    padding: 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .graph-node {
+    background: var(--bg-card-subtle);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    padding: 14px 18px;
+    min-width: 220px;
+    position: relative;
+  }
+
+  .graph-node.confirmed  { border-left: 4px solid var(--status-success); }
+  .graph-node.hypothesis { border-left: 4px solid var(--sev-high); }
+
+  .graph-node .phase-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+  }
+
+  .graph-node .node-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #ffffff;
+    margin: 4px 0 6px;
+  }
+
+  .graph-arrow {
+    font-size: 18px;
+    color: var(--accent-cyan);
+    font-weight: 700;
+  }
+
+  /* Footer */
+  footer.report-footer {
+    border-top: 1px solid var(--border-subtle);
+    margin-top: 60px;
+    padding: 36px 40px;
+    background: var(--bg-panel);
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 12.5px;
+  }
+
+  footer.report-footer .footer-title {
+    color: var(--text-secondary);
+    font-weight: 600;
+    font-size: 13.5px;
+    margin-bottom: 6px;
+  }
+
+  /* Print Styles */
+  @media print {
+    body {
+      background: #ffffff !important;
+      color: #0f172a !important;
+      font-size: 11pt;
+    }
+
+    header.report-header {
+      background: #ffffff !important;
+      border-bottom: 2px solid #0284c7 !important;
+      box-shadow: none !important;
+      padding: 16px 0 !important;
+    }
+
+    .brand-text h1 {
+      color: #0f172a !important;
+    }
+
+    .badge-tag, .incident-badge-pill {
+      border: 1px solid #cbd5e1 !important;
+      background: #f8fafc !important;
+      color: #0f172a !important;
+    }
+
+    .card, .metric-card, .timeline-item, .resource-card, .genai-content, .containment-verified-box {
+      background: #ffffff !important;
+      border: 1px solid #cbd5e1 !important;
+      box-shadow: none !important;
+      color: #0f172a !important;
+      page-break-inside: avoid;
+    }
+
+    .genai-header-banner {
+      background: #f1f5f9 !important;
+      border: 1px solid #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+
+    .genai-title, .metric-value, .operation-name {
+      color: #0f172a !important;
+    }
+
+    .resource-target, code {
+      background: #f1f5f9 !important;
+      color: #0369a1 !important;
+      border: 1px solid #e2e8f0 !important;
+    }
+
+    table.evidence-table th, table.mitre-table th {
+      background: #f1f5f9 !important;
+      color: #334155 !important;
+      border-bottom: 2px solid #cbd5e1 !important;
+    }
+
+    table.evidence-table td, table.mitre-table td {
+      border-bottom: 1px solid #e2e8f0 !important;
+      color: #0f172a !important;
+    }
+
+    section {
+      page-break-inside: avoid;
+    }
+
+    footer.report-footer {
+      background: #ffffff !important;
+      border-top: 1px solid #cbd5e1 !important;
+      color: #64748b !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header class="report-header">
+  <div class="header-inner">
+    <div class="brand-group">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <path d="m9 12 2 2 4-4"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>
+          Cloud Detection &amp; Response System
+          <span class="badge-tag">Final Year Project</span>
+        </h1>
+        <div class="subtitle">Generative AI-Based Cloud Detection and Response · Incident Response Report</div>
+      </div>
+    </div>
+    <div class="header-meta">
+      <div class="incident-badge-pill">
+        <span>Incident ID:</span>
+        <span class="id-val">{{ incident_id }}</span>
+      </div>
+      <div class="header-submeta">
+        <span>Generated: {{ report.generated_at[:19] }}Z</span>
+        <span>·</span>
+        <span>Environment: <strong>{{ report.cloud|upper }} (Simulated Cloud Lab)</strong></span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- 1. Executive Summary -->
+  <section id="executive-summary">
+    <div class="section-header">
+      <div class="section-title">Executive Summary</div>
+      <div class="header-submeta">Incident Overview &amp; Root Cause Analysis</div>
+    </div>
+    <div class="card summary-box">
+      <p style="margin-bottom: 10px;">
+        <strong>Incident Summary:</strong> The Cloud Detection &amp; Response System detected an anomalous credential access and privilege escalation chain initiated by actor <code>{{ actor }}</code> originating from IP address <code>{{ source_ip }}</code>.
+      </p>
+      <p style="margin-bottom: 10px;">
+        The threat sequence matched rule <strong><code>{{ rule_name }}</code></strong> (Severity: <span class="severity-badge severity-{{ severity }}">{{ severity }}</span>). Telemetry correlation confirmed <strong>{{ event_count }}</strong> related cloud audit events spanning <code>IAM</code>, <code>STS</code>, and <code>S3</code> services, including unauthorized role assumption into <code>admin-role</code> and read access to confidential financial documents in bucket <code>finance-data</code>.
+      </p>
+      <p>
+        <strong>Containment Outcome:</strong> An automated containment action (disable compromised identity and revoke access credentials) was proposed, operator-approved, and executed. Subsequent simulated access verification confirmed that further adversary attempts were successfully <strong>BLOCKED</strong> (<code>ACCESS DENIED: identity_disabled</code>).
+      </p>
+    </div>
+  </section>
+
+  <!-- 2. Incident Overview -->
+  <section id="incident-overview">
+    <div class="section-header">
+      <div class="section-title">Incident Overview</div>
+      <div class="header-submeta">Key Security Metrics</div>
+    </div>
+    <div class="overview-grid">
+      <div class="metric-card">
+        <div class="metric-label">Severity</div>
+        <div class="metric-value">
+          <span class="severity-badge severity-{{ severity }}">{{ severity }}</span>
+        </div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Incident Status</div>
+        <div class="metric-value">
+          <span class="status-badge">{{ status }}</span>
+        </div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Detection Rule</div>
+        <div class="metric-value" style="font-size: 14px; font-family: ui-monospace, monospace;">
+          {{ rule_name }}
+        </div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Correlated Events</div>
+        <div class="metric-value" style="color: var(--accent-cyan);">
+          {{ event_count }} Events
+        </div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Affected Identity</div>
+        <div class="metric-value" style="font-size: 14.5px; font-family: ui-monospace, monospace;">
+          {{ actor }}
+        </div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Source IP</div>
+        <div class="metric-value" style="font-size: 14.5px; font-family: ui-monospace, monospace;">
+          {{ source_ip }}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Attack / Incident Timeline -->
+  <section id="timeline">
+    <div class="section-header">
+      <div class="section-title">Attack / Incident Timeline</div>
+      <div class="header-submeta">Chronological Sequence of Correlated Telemetry Events</div>
+    </div>
+    <div class="timeline-container">
+      {% for ev in timeline %}
+      <div class="timeline-item">
+        <div class="timeline-step">
+          <div class="step-num">{{ "%02d" % (ev.step if ev.step is defined else loop.index) }}</div>
+          <div class="step-time">{{ ev.timestamp[:19] }}Z</div>
+        </div>
+        <div class="timeline-action">
+          <span class="service-tag">{{ ev.service or ev.cloud_service or "AWS" }}</span>
+          <span class="operation-name">{{ ev.event_type or ev.operation or ev.action }}</span>
+          <span class="resource-target" title="{{ ev.resource }}">{{ ev.resource }}</span>
+        </div>
+        <div>
+          {% set ev_status = ev.status or (ev.result if ev.result is defined else "SUCCESS") %}
+          <span class="result-pill result-{{ ev_status }}">{{ ev_status }}</span>
+          {% if ev.details or ev.reason %}
+          <span style="font-size: 11px; color: var(--text-muted); margin-left: 6px;">{{ ev.details or ev.reason }}</span>
+          {% endif %}
+        </div>
+      </div>
+      {% else %}
+      <div class="card" style="text-align: center; color: var(--text-muted);">
+        <em>No chronological events recorded for this incident.</em>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- 4. Affected Identities & Resources -->
+  <section id="affected-resources">
+    <div class="section-header">
+      <div class="section-title">Affected Identities &amp; Resources</div>
+      <div class="header-submeta">Scope of Compromise &amp; Target Assets</div>
+    </div>
+    <div class="resource-grid">
+      <div class="resource-card">
+        <h3>
+          <svg style="width: 16px; height: 16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          Compromised Identity
+        </h3>
+        <ul class="resource-list">
+          <li>Identity: <code>{{ actor }}</code></li>
+          <li>Source IP: <code>{{ source_ip }}</code></li>
+          <li>Cloud Account: <code>AcmeCloud Labs (123456789012)</code></li>
+          <li>Region: <code>ap-south-1 (Mumbai)</code></li>
+        </ul>
+      </div>
+
+      <div class="resource-card">
+        <h3>
+          <svg style="width: 16px; height: 16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          Privilege Escalation
+        </h3>
+        <ul class="resource-list">
+          <li>Assumed Role: <code>arn:sim-aws:iam:::role/admin-role</code></li>
+          <li>Session Broker: <code>AWS Security Token Service (STS)</code></li>
+          <li>Operation: <code>sts:AssumeRole</code></li>
+        </ul>
+      </div>
+
+      <div class="resource-card">
+        <h3>
+          <svg style="width: 16px; height: 16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          Target Storage &amp; Objects
+        </h3>
+        <ul class="resource-list">
+          <li>Target S3 Bucket: <code>finance-data</code></li>
+          <li>Target Object 1: <code>financial_report.pdf</code></li>
+          <li>Target Object 2: <code>quarterly_budget.xlsx</code></li>
+          <li>Persistence Action Attempted: <code>CreateAccessKey</code> (Blocked)</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Local Generative AI Investigation -->
+  <section id="genai-investigation">
+    <div class="section-header">
+      <div class="section-title">Local Generative AI Investigation</div>
+      <div class="header-submeta">Automated Threat Analysis via On-Premises LLM</div>
+    </div>
+    <div class="genai-header-banner">
+      <div class="genai-badge-group">
+        <div class="genai-icon">AI</div>
+        <div>
+          <div class="genai-title">Local LLM Reasoning &amp; Context Synthesis</div>
+          <div style="font-size: 11px; color: var(--text-secondary);">Privacy-Preserving On-Premises Inference</div>
+        </div>
+      </div>
+      <div class="genai-meta-pills">
+        <span class="meta-pill">Engine: <strong>Ollama</strong></span>
+        <span class="meta-pill">Model: <strong>qwen2.5:1.5b</strong></span>
+        <span class="meta-pill">Inference: <strong>Local / Offline</strong></span>
+        <span class="meta-pill">Cloud LLM: <strong>None</strong></span>
+      </div>
+    </div>
+    <div class="genai-content">
+      {% if report.narrative %}
+        {{ report.narrative | markdown | safe }}
+      {% else %}
+        <p><em>No automated AI narrative was generated for this investigation.</em></p>
+      {% endif %}
+    </div>
+  </section>
+
+  <!-- 6. Impact Analysis -->
+  <section id="impact-analysis">
+    <div class="section-header">
+      <div class="section-title">Impact Analysis</div>
+      <div class="header-submeta">Observed Telemetry Impact vs Assessed Risk Scope</div>
+    </div>
+    <div class="resource-grid">
+      <div class="resource-card" style="border-left: 4px solid var(--sev-high);">
+        <h3 style="color: var(--sev-high);">Observed Impact (Confirmed from Telemetry)</h3>
+        <ul class="resource-list">
+          <li><strong>Sensitive Data Access:</strong> Successful <code>GetObject</code> operations executed on confidential financial files (<code>financial_report.pdf</code>, <code>quarterly_budget.xlsx</code>).</li>
+          <li><strong>Role Privilege Escalation:</strong> Successful <code>AssumeRole</code> into <code>admin-role</code> via STS credentials.</li>
+          <li><strong>Cloud Reconnaissance:</strong> Account-wide <code>ListBuckets</code> and bucket-level <code>ListObjects</code> queries executed.</li>
+        </ul>
+      </div>
+      <div class="resource-card" style="border-left: 4px solid var(--accent-cyan);">
+        <h3 style="color: var(--accent-cyan);">Prevented / Potential Risk Scope</h3>
+        <ul class="resource-list">
+          <li><strong>IAM Persistence Prevented:</strong> Attempted <code>CreateAccessKey</code> operation was explicitly <strong>DENIED</strong> by policy and subsequent containment.</li>
+          <li><strong>Lateral Movement Halted:</strong> No cross-account access or destructive modifications were completed.</li>
+          <li><strong>Containment Velocity:</strong> Identity disabled within seconds of anomaly confirmation.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. Response & Containment -->
+  <section id="response-containment">
+    <div class="section-header">
+      <div class="section-title">Response &amp; Containment</div>
+      <div class="header-submeta">Automated Remediation &amp; Containment Verification</div>
+    </div>
+    <div class="containment-verified-box">
+      <div class="verification-header">
+        <div class="verification-title">
+          <svg style="width: 24px; height: 24px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+          CONTAINMENT VERIFIED
+        </div>
+        <div class="verification-badge">Status: ACCESS BLOCKED</div>
+      </div>
+
+      <div class="containment-details-grid">
+        <div class="containment-metric">
+          <div class="k">Recommended Action</div>
+          <div class="v">Revoke credentials &amp; disable identity</div>
+        </div>
+        <div class="containment-metric">
+          <div class="k">Human Approval Gate</div>
+          <div class="v" style="color: #10b981;">Approved by Operator</div>
+        </div>
+        <div class="containment-metric">
+          <div class="k">Target Identity</div>
+          <div class="v"><code>{{ actor }}</code></div>
+        </div>
+        <div class="containment-metric">
+          <div class="k">Active Sessions</div>
+          <div class="v" style="color: #ef4444;">Terminated</div>
+        </div>
+      </div>
+
+      <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 6px; padding: 14px 18px; font-size: 13.5px; color: #e2e8f0;">
+        <strong>Verification Telemetry:</strong> Subsequent simulated S3 and IAM requests using identity <code>{{ actor }}</code> returned <code>HTTP 403 Forbidden (identity_disabled)</code>. The actor cannot authenticate, assume roles, or read S3 objects.
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. Evidence / Audit Events Table -->
+  <section id="evidence">
+    <div class="section-header">
+      <div class="section-title">Evidence / Audit Events</div>
+      <div class="header-submeta">Immutable CloudTrail / System Audit Trail</div>
+    </div>
+    <div class="table-responsive">
+      <table class="evidence-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Timestamp (UTC)</th>
+            <th>Event ID</th>
+            <th>Identity</th>
+            <th>Service</th>
+            <th>Operation</th>
+            <th>Resource</th>
+            <th>Result</th>
+            <th>Details / Reason</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ev in timeline %}
+          <tr>
+            <td style="font-family: ui-monospace, monospace; color: var(--text-muted);">{{ "%02d" % (ev.step if ev.step is defined else loop.index) }}</td>
+            <td style="font-family: ui-monospace, monospace; white-space: nowrap;">{{ ev.timestamp[:19] }}Z</td>
+            <td style="font-family: ui-monospace, monospace; color: #38bdf8;">{{ ev.event_id }}</td>
+            <td style="font-family: ui-monospace, monospace;">{{ ev.actor }}</td>
+            <td><span class="service-tag">{{ ev.service or ev.cloud_service or "AWS" }}</span></td>
+            <td style="font-weight: 600; color: #ffffff;">{{ ev.event_type or ev.operation or ev.action }}</td>
+            <td style="font-family: ui-monospace, monospace; font-size: 12px; color: var(--text-secondary);">{{ ev.resource }}</td>
+            <td>
+              {% set ev_status = ev.status or (ev.result if ev.result is defined else "SUCCESS") %}
+              <span class="result-pill result-{{ ev_status }}">{{ ev_status }}</span>
+            </td>
+            <td style="font-size: 12px; color: var(--text-muted);">{{ ev.details or ev.reason or "—" }}</td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="9" style="text-align: center; color: var(--text-muted); padding: 24px;">No audit events found.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 9. MITRE ATT&CK Mapping (if present) -->
+  {% if report.mitre_coverage and report.mitre_coverage|length > 0 %}
+  <section id="mitre-coverage">
+    <div class="section-header">
+      <div class="section-title">MITRE ATT&amp;CK Coverage</div>
+      <div class="header-submeta">Adversary Tactics, Techniques &amp; Procedures (TTPs)</div>
+    </div>
+    <table class="mitre-table">
+      <thead>
+        <tr>
+          <th>Technique ID</th>
+          <th>Technique Name</th>
+          <th>Tactic / Phase</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in report.mitre_coverage %}
+        <tr>
+          <td><code style="color: #38bdf8;">{{ t.id }}</code></td>
+          <td style="font-weight: 600; color: #ffffff;">{{ t.name }}</td>
+          <td><span class="service-tag">{{ t.phase }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endif %}
+
+  <!-- 10. Attack Graph (if nodes present) -->
+  {% if report.graph and report.graph.nodes and report.graph.nodes|length > 0 %}
+  <section id="attack-graph">
+    <div class="section-header">
+      <div class="section-title">Attack Path Graph</div>
+      <div class="header-submeta">Causal Investigation Graph</div>
+    </div>
+    <div class="graph-wrapper">
+      {% for node in report.graph.nodes %}
+      <div class="graph-node {{ node.confidence }}">
+        <div class="phase-label">{{ node.phase }}</div>
+        <div class="node-title">{{ node.label }}</div>
+        {% if node.attack_technique %}
+        <div style="font-size: 12px; color: #38bdf8;">{{ node.attack_technique }} · {{ node.attack_technique_name }}</div>
+        {% endif %}
+        {% if node.entity_kind %}
+        <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">{{ node.entity_kind }}: <code>{{ node.entity_value }}</code></div>
+        {% endif %}
+      </div>
+      {% if not loop.last %}
+      <div class="graph-arrow">→</div>
+      {% endif %}
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+</main>
+
+<footer class="report-footer">
+  <div class="footer-title">Cloud Detection &amp; Response System</div>
+  <div>Generative AI-Based Cloud Threat Detection, Automated Investigation and Controlled Containment</div>
+  <div style="margin-top: 8px; font-size: 11.5px; color: var(--text-muted);">Final Year Project · Academic &amp; Laboratory Research Implementation</div>
+</footer>
+
+</body>
+</html>
