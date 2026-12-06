@@ -33,15 +33,15 @@ The repository is architected into two separate communicating applications:
 
 ```mermaid
 flowchart LR
-    A[Simulated Cloud API<br/>:9000] -->|1. CloudTrail Audit Logs| B[Cloud Event Collector]
-    B -->|2. Synthetic Events| C[Detection Engine]
-    C -->|3. Triggered Rules| D[Correlation Engine]
-    D -->|4. Correlated Incident| E[GenAI Bridge / Ollama<br/>qwen2.5:1.5b]
-    E -->|5. Attack Narrative & Staged Actions| F[Human Analyst Approval Gate]
-    F -->|6. Approved Containment| G[Containment Execution<br/>(State Changes)]
+    A["Simulated Cloud API<br/>:9000"] -->|1. CloudTrail Audit Logs| B["Cloud Event Collector"]
+    B -->|2. Synthetic Events| C["Detection Engine"]
+    C -->|3. Triggered Rules| D["Correlation Engine"]
+    D -->|4. Correlated Incident| E["GenAI Bridge / Ollama<br/>qwen2.5:1.5b"]
+    E -->|5. Attack Narrative & Staged Actions| F["Human Analyst Approval Gate"]
+    F -->|6. Approved Containment| G["Containment Execution<br/>(State Changes)"]
     G -->|7. Disable Keys / Revoke Sessions| A
-    G -->|8. Probe Unauthorized Request| H[Access-Denied Verification]
-    H -->|9. Verified Result| I[HTML & JSON Incident Reports]
+    G -->|8. Probe Unauthorized Request| H["Access-Denied Verification"]
+    H -->|9. Verified Result| I["HTML & JSON Incident Reports"]
 ```
 
 ### Step-by-Step Workflow
