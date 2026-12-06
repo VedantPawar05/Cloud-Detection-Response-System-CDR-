@@ -1,14 +1,13 @@
-"""Detection engine — deterministic rule-based detection.
+"""Detection engine — risk scoring threshold-based detection.
 
-Rules are applied to a list of SyntheticEvents.  When a rule fires it
-produces an Incident object for downstream correlation and GenAI
-investigation.
-
-Design goal: simple, explainable rules with no ML dependencies.
+Applies weighted risk scoring to SyntheticEvents. When an actor's cumulative
+risk score crosses the threshold (>= 3 points), an Incident is immediately
+instantiated for downstream correlation, autonomous investigation, and containment.
 """
 
 from __future__ import annotations
 
+import os
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -24,7 +23,7 @@ IncidentSeverity = str  # LOW | MEDIUM | HIGH | CRITICAL
 
 @dataclass
 class Incident:
-    """A detected security incident derived from correlated events."""
+    """A detected security incident derived from risk-scored correlated events."""
 
     incident_id: str = field(default_factory=lambda: f"INC-{uuid.uuid4().hex[:6].upper()}")
     scenario_id: str = ""
@@ -35,12 +34,13 @@ class Incident:
     status: IncidentStatus = "DETECTED"
     trigger_event_id: str = ""
     related_event_ids: list[str] = field(default_factory=list)
-    rule_name: str = ""
+    rule_name: str = "credential_compromise_chain"
     rule_description: str = ""
     actor: str = ""
     source_ip: str = ""
     affected_resources: list[str] = field(default_factory=list)
     event_types_seen: list[str] = field(default_factory=list)
+    risk_score: int = 0
     # Populated after GenAI investigation
     ai_narrative: str = ""
     recommended_action: str = ""
@@ -64,85 +64,129 @@ class Incident:
             "source_ip": self.source_ip,
             "affected_resources": self.affected_resources,
             "event_types_seen": self.event_types_seen,
+            "risk_score": self.risk_score,
             "ai_narrative": self.ai_narrative,
             "recommended_action": self.recommended_action,
             "containment_reason": self.containment_reason,
         }
 
 
-# ─── Detection rules ─────────────────────────────────────────────────────────
+# ─── Event Classification & Point Weights ─────────────────────────────────────
 
 # Event types that individually raise suspicion (privilege-escalation + persistence path)
-PRIVILEGE_ESC_EVENTS = {"AttachRolePolicy", "PutRolePolicy", "CreatePolicyVersion", "SetDefaultPolicyVersion"}
-PERSISTENCE_EVENTS   = {"CreateAccessKey", "CreateLoginProfile", "UpdateLoginProfile"}
-SENSITIVE_ACCESS     = {"GetObject", "GetSecretValue", "GetParameter", "GetCredentialsForIdentity"}
-DISCOVERY_EVENTS     = {"ListBuckets", "ListObjects", "ListKeys", "ListRoles", "ListUsers"}
-LATERAL_EVENTS       = {"AssumeRole", "AssumeRoleWithSAML", "AssumeRoleWithWebIdentity"}
+PRIVILEGE_ESC_EVENTS = {
+    "AttachRolePolicy",
+    "PutRolePolicy",
+    "CreatePolicyVersion",
+    "SetDefaultPolicyVersion",
+    "AttachUserPolicy",
+    "PutUserPolicy",
+}
+PERSISTENCE_EVENTS = {"CreateAccessKey", "CreateLoginProfile", "UpdateLoginProfile"}
+SENSITIVE_ACCESS = {"GetObject", "GetSecretValue", "GetParameter", "GetCredentialsForIdentity"}
+DISCOVERY_EVENTS = {"ListBuckets", "ListObjects", "ListKeys", "ListRoles", "ListUsers", "DescribeInstances"}
+LATERAL_EVENTS = {"AssumeRole", "AssumeRoleWithSAML", "AssumeRoleWithWebIdentity"}
 
-# The full high-risk chain that, when seen together for one actor, triggers CRITICAL
-CREDENTIAL_COMPROMISE_CHAIN = {"ConsoleLogin"} | LATERAL_EVENTS | PRIVILEGE_ESC_EVENTS | SENSITIVE_ACCESS
+# Explicit Risk-Scoring Map
+EVENT_RISK_WEIGHTS: dict[str, int] = {
+    # Initial Access & Authentication (+1 point)
+    "ConsoleLogin": 1,
+    "GetCallerIdentity": 1,
+    "AssumeRole": 1,
+    "AssumeRoleWithSAML": 1,
+    "AssumeRoleWithWebIdentity": 1,
+    # Discovery (+1 point)
+    "ListBuckets": 1,
+    "ListObjects": 1,
+    "ListKeys": 1,
+    "ListRoles": 1,
+    "ListUsers": 1,
+    "DescribeInstances": 0,
+    "ListRegions": 0,
+    "DescribeVpcs": 0,
+    # Privilege Escalation (+2 points)
+    "AttachRolePolicy": 2,
+    "PutRolePolicy": 2,
+    "AttachUserPolicy": 2,
+    "PutUserPolicy": 2,
+    "CreatePolicyVersion": 2,
+    "SetDefaultPolicyVersion": 2,
+    # Persistence (+2 points)
+    "CreateAccessKey": 2,
+    "CreateLoginProfile": 2,
+    "UpdateLoginProfile": 2,
+    # Sensitive Data & Resource Access (+2 points)
+    "GetObject": 2,
+    "GetSecretValue": 2,
+    "GetParameter": 2,
+    "GetCredentialsForIdentity": 2,
+    "PutBucketPolicy": 2,
+    "RunInstances": 2,
+}
+
+# Threshold required to trigger autonomous alarm (default: 3 points)
+DEFAULT_RISK_THRESHOLD = int(os.environ.get("RISK_SCORE_THRESHOLD", "3"))
 
 
-def _severity_from_events(event_types: set[str]) -> IncidentSeverity:
-    if event_types & PRIVILEGE_ESC_EVENTS and event_types & SENSITIVE_ACCESS:
+def _severity_from_events(event_types: set[str], risk_score: int = 0) -> IncidentSeverity:
+    """Computes severity based on risk points and critical phase intersections."""
+    if (event_types & PRIVILEGE_ESC_EVENTS and event_types & SENSITIVE_ACCESS) or risk_score >= 5:
         return "CRITICAL"
-    if event_types & PRIVILEGE_ESC_EVENTS or event_types & PERSISTENCE_EVENTS:
+    if (event_types & PRIVILEGE_ESC_EVENTS or event_types & PERSISTENCE_EVENTS) or risk_score >= 4:
         return "HIGH"
-    if event_types & LATERAL_EVENTS or event_types & SENSITIVE_ACCESS:
+    if (event_types & LATERAL_EVENTS or event_types & SENSITIVE_ACCESS) or risk_score >= 3:
         return "MEDIUM"
     return "LOW"
 
 
 class DetectionEngine:
-    """Apply deterministic rules to a batch of SyntheticEvents."""
+    """Applies point-based risk scoring thresholds to a batch of SyntheticEvents."""
+
+    def __init__(self, threshold: int = DEFAULT_RISK_THRESHOLD) -> None:
+        self.threshold = threshold
 
     def run(self, events: list[SyntheticEvent]) -> list[Incident]:
-        """Return a (possibly empty) list of detected Incidents."""
+        """Scans events per actor, accumulating risk scores against threshold."""
         incidents: list[Incident] = []
 
-        # Group events by actor for per-identity analysis
+        # Group events by actor for per-identity scoring
         by_actor: dict[str, list[SyntheticEvent]] = {}
         for e in events:
             by_actor.setdefault(e.actor, []).append(e)
 
         for actor, actor_events in by_actor.items():
-            incident = self._rule_credential_compromise(actor, actor_events)
+            incident = self._score_actor_events(actor, actor_events)
             if incident:
                 incidents.append(incident)
 
         return incidents
 
-    # ── Rule: credential compromise chain ────────────────────────────────────
-
-    def _rule_credential_compromise(
-        self, actor: str, events: list[SyntheticEvent]
-    ) -> Incident | None:
+    def _score_actor_events(self, actor: str, events: list[SyntheticEvent]) -> Incident | None:
         """
-        Fires when an actor performs:
-          - A login/assume-role AND
-          - A privilege-escalation OR persistence action AND
-          - A sensitive resource access (discovery or data access)
-
-        This covers the classic initial-access → escalation → collection chain.
+        Calculates cumulative risk score for an actor.
+        If cumulative risk_score >= threshold, triggers an Incident.
         """
         seen_types = {e.event_type for e in events}
+        total_risk_score = 0
 
-        has_initial = bool(seen_types & ({"ConsoleLogin", "GetCallerIdentity"} | LATERAL_EVENTS))
-        has_escalation = bool(seen_types & (PRIVILEGE_ESC_EVENTS | PERSISTENCE_EVENTS))
-        has_access = bool(seen_types & (SENSITIVE_ACCESS | DISCOVERY_EVENTS))
+        for e in events:
+            weight = EVENT_RISK_WEIGHTS.get(
+                e.event_type,
+                2 if e.severity in ("HIGH", "CRITICAL") else 0,
+            )
+            total_risk_score += weight
 
-        # Need at least two of the three phases to fire
-        phases_met = sum([has_initial, has_escalation, has_access])
-        if phases_met < 2:
+        # Threshold evaluation
+        if total_risk_score < self.threshold:
             return None
 
-        # Find trigger event (first high-severity event)
+        # Find first high-severity event that escalated the threshold
         trigger = next(
             (e for e in sorted(events, key=lambda x: x.timestamp) if e.severity in ("HIGH", "CRITICAL")),
             events[0],
         )
 
-        severity = _severity_from_events(seen_types)
+        severity = _severity_from_events(seen_types, risk_score=total_risk_score)
         resources = list({e.resource for e in events if e.resource})
 
         return Incident(
@@ -153,11 +197,12 @@ class DetectionEngine:
             related_event_ids=[e.event_id for e in events],
             rule_name="credential_compromise_chain",
             rule_description=(
-                "Actor performed login/lateral-movement followed by privilege-escalation "
-                "and/or sensitive resource access — matches credential compromise pattern."
+                f"Autonomous risk-scoring threshold exceeded (Cumulative Score: {total_risk_score}/{self.threshold}). "
+                f"Observed attack sequence across {len(seen_types)} event types."
             ),
             actor=actor,
             source_ip=events[0].source_ip,
             affected_resources=resources,
             event_types_seen=sorted(seen_types),
+            risk_score=total_risk_score,
         )

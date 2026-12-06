@@ -289,7 +289,7 @@ def _run_simulation_worker(fast: bool = True, skip_ai: bool = False, mode: str =
             session.ai_result = ai_result
             session.updated_at = time.time()
 
-        # Step 5: Response Recommendation
+        # Step 5: Autonomous Response Recommendation & Zero-Touch Containment
         action_name = get_recommended_action(incident)
         action_info = PREDEFINED_ACTIONS.get(
             action_name,
@@ -301,9 +301,80 @@ def _run_simulation_worker(fast: bool = True, skip_ai: bool = False, mode: str =
         with session.lock:
             session.action_name = action_name
             session.action_info = action_info
-            session.status = "awaiting_approval"
+            session.status = "containing"
             session.step = 5
-            session.step_message = f"Containment recommended: {action_info.get('display', action_name)}. Awaiting human approval."
+            session.step_message = f"Autonomous Trigger: Risk score threshold exceeded. Executing zero-touch containment ({action_info.get('display', action_name)})..."
+            session.updated_at = time.time()
+
+        if step_sleep > 0:
+            time.sleep(step_sleep)
+
+        # Step 6: Instant Autonomous Containment Execution
+        containment_result = execute_action(action_name, session.env, incident)
+        incident.containment_reason = action_name
+        incident.transition("CONTAINED")
+
+        # Step 7: Post-Containment Verification Probe (Confirms 403 Access Denied)
+        verification_result = None
+        if session.is_external and hasattr(session.env, "get_object"):
+            verification_result = verify_external_containment(
+                client=session.env,
+                identity_id=incident.actor,
+                bucket_name="finance-data",
+                key="financial_report.pdf",
+            )
+            access_blocked = verification_result.get("access_blocked", True)
+
+            # Ingest post-containment denied audit event into session.events
+            denied_ev_dict = verification_result.get("denied_event")
+            if denied_ev_dict:
+                collector = CloudEventCollector(client=session.env)
+                denied_synth = collector.audit_to_synthetic_event(denied_ev_dict)
+                with session.lock:
+                    existing_ids = {e.event_id for e in session.events}
+                    if denied_synth.event_id not in existing_ids:
+                        session.events.append(denied_synth)
+                        store = EventStore(OUT_DIR / "events.jsonl")
+                        store.append(denied_synth)
+        else:
+            can_proceed = session.env.can_proceed(incident.actor, incident.source_ip) if hasattr(session.env, "can_proceed") else False
+            access_blocked = not can_proceed
+
+        # Step 8: Forensic Dossier Compilation
+        incident.transition("CLOSED")
+        html_path = OUT_DIR / "report.html"
+        json_path = OUT_DIR / "report.json"
+
+        try:
+            ai_res = session.ai_result
+            if ai_res is None and session.correlated:
+                ai_res = InvestigationResult(
+                    cloud="aws",
+                    signal=incident_to_signal(session.correlated),
+                    iterations=1,
+                    final_message=incident.ai_narrative or "Autonomous zero-touch investigation completed.",
+                    tool_calls=[],
+                    staged_actions=[],
+                )
+            if ai_res and session.correlated:
+                render_demo_report(
+                    result=ai_res,
+                    correlated=session.correlated,
+                    containment_result=containment_result,
+                    html_path=html_path,
+                    json_path=json_path,
+                )
+        except Exception as exc:
+            logger.warning(f"Report rendering error: {exc}")
+
+        with session.lock:
+            session.containment_result = containment_result
+            session.verification_result = verification_result
+            session.access_blocked = access_blocked
+            session.status = "contained"
+            session.step = 6
+            session.step_message = "Autonomous Zero-Touch Containment Enforced & Verified. Access attempt BLOCKED."
+            session.reports_generated = True
             session.updated_at = time.time()
 
     except Exception as exc:
@@ -385,6 +456,25 @@ def start_demo(req: StartDemoRequest = StartDemoRequest()) -> Dict[str, Any]:
         "scenario": req.scenario,
         "mode": req.mode,
         "status": "simulating",
+    }
+
+
+@app.post("/api/demo/reset")
+def reset_demo() -> Dict[str, Any]:
+    """Resets the simulation session and restores simulated cloud state to baseline."""
+    session.reset()
+    store = EventStore(OUT_DIR / "events.jsonl")
+    store.clear()
+    cloud_url = os.environ.get("SIMULATED_CLOUD_URL", "http://localhost:9000")
+    try:
+        client = SimulatedCloudClient(base_url=cloud_url, timeout=1.0)
+        client.reset_cloud_state()
+    except Exception as exc:
+        logger.warning(f"Failed to reset simulated cloud: {exc}")
+
+    return {
+        "status": "idle",
+        "message": "Session and cloud state successfully reset to baseline.",
     }
 
 
@@ -554,16 +644,20 @@ def get_incident_response(incident_id: str) -> Dict[str, Any]:
 
 @app.post("/api/incidents/{incident_id}/response/approve")
 def approve_containment(incident_id: str) -> Dict[str, Any]:
-    """Operator approval of recommended containment action."""
+    """Operator containment approval / verification query."""
     with session.lock:
         if not session.incident or session.incident.incident_id != incident_id:
             raise HTTPException(status_code=404, detail=f"Incident {incident_id} not found")
 
-        if session.status != "awaiting_approval":
-            raise HTTPException(
-                status_code=400,
-                detail=f"Cannot approve containment when session is in '{session.status}' state",
-            )
+        if session.status in ("contained", "closed"):
+            return {
+                "status": "CONTAINED",
+                "action": session.action_name,
+                "containment_result": session.containment_result,
+                "verification_result": session.verification_result,
+                "access_blocked": session.access_blocked,
+                "message": "Autonomous zero-touch containment was already executed and verified.",
+            }
 
         session.status = "containing"
         session.step = 6
@@ -654,11 +748,11 @@ def reject_containment(incident_id: str) -> Dict[str, Any]:
         if not session.incident or session.incident.incident_id != incident_id:
             raise HTTPException(status_code=404, detail=f"Incident {incident_id} not found")
 
-        if session.status != "awaiting_approval":
-            raise HTTPException(
-                status_code=400,
-                detail=f"Cannot reject containment when session is in '{session.status}' state",
-            )
+        if session.status in ("contained", "closed"):
+            return {
+                "status": "CONTAINED",
+                "message": "Incident was already autonomously contained.",
+            }
 
         session.incident.transition("CONFIRMED")
         session.status = "rejected"

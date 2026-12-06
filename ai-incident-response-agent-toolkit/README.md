@@ -1,289 +1,274 @@
-<p align="center">
-  <img src="https://devel.group/wp-content/uploads/2026/02/Logo-Devel.svg" alt="Devel Group" height="64"><br>
-  <strong>AI-Driven Incident Response Toolkit</strong><br>
-  <em>Intelligence-Driven Cybersecurity · <a href="https://www.devel.group">www.devel.group</a></em>
-</p>
+# Cloud Detection & Response System (CDR)
 
-<p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="License: Apache-2.0"></a>
-  <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white" alt="Python 3.10+"></a>
-  <a href="https://docs.docker.com/compose/"><img src="https://img.shields.io/badge/docker--compose-required-2496ED?logo=docker&logoColor=white" alt="Docker Compose"></a>
-  <a href="https://www.anthropic.com/"><img src="https://img.shields.io/badge/LLM-claude--opus--4--7-D97757" alt="Claude Opus 4.7"></a>
-  <a href="https://attack.mitre.org/"><img src="https://img.shields.io/badge/MITRE-ATT%26CK%20mapped-d63f3f" alt="MITRE ATT&CK mapped"></a>
-  <a href="https://github.com/develgroup/ai-incident-response-agent-toolkit/stargazers"><img src="https://img.shields.io/github/stars/develgroup/ai-incident-response-agent-toolkit?style=social" alt="GitHub stars"></a>
-</p>
+[![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.110%2B-009688.svg)](https://fastapi.tiangolo.com/)
+[![Next.js](https://img.shields.io/badge/Next.js-16-black.svg)](https://nextjs.org/)
+[![Ollama](https://img.shields.io/badge/Local_LLM-Ollama_qwen2.5:1.5b-orange.svg)](https://ollama.com/)
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+
+An intelligent, autonomous **Cloud Detection & Response (CDR)** system engineered to detect, correlate, investigate, and contain security breaches in cloud environments. The system utilizes a multi-stage rule detection engine, temporal event correlation, local Generative AI reasoning (via **Ollama** and `qwen2.5:1.5b`), human-in-the-loop containment approval, actual state-level containment in a stateful simulated AWS cloud, and automated post-containment access verification.
+
+> **Academic Project Scope:** This system is an academic research and engineering prototype operating against a realistic, stateful simulated cloud environment (`simulated-cloud/`). It demonstrates automated detection and response workflows safely without attacking production cloud infrastructure or incurring cloud provider costs.
 
 ---
 
-> Reconstruct the full attack path of a cloud or host breach — entry to
-> exfiltration — as an evidenced, MITRE ATT&CK-mapped causal graph, and
-> propose ranked, staged containment actions for a human to approve.
->
-> **Open source · Apache-2.0 · Built by Devel Group · Red Spears Labs · Camilo Fernández**
+## 1. Problem Statement & Objectives
+
+Modern cloud environments generate vast volumes of distributed audit logs (e.g., AWS CloudTrail), creating severe alert fatigue and making multi-stage attacks difficult to detect in real-time. Traditional SIEM/SOAR platforms often require manual triaging or rely on rigid playbooks that struggle with non-linear attacker behavior.
+
+### Project Objectives
+1. **Automate End-to-End Incident Response:** Link threat simulation, detection, multi-event correlation, root-cause investigation, and containment into a unified pipeline.
+2. **Local & Privacy-Preserving GenAI:** Perform full root-cause investigation and attack reconstruction using locally hosted language models (`qwen2.5:1.5b` via Ollama) without transmitting sensitive audit telemetry to external cloud AI APIs.
+3. **Evidence-Based Temporal Correlation:** Correlate isolated audit events across disparate cloud services (IAM, S3, Sessions) into coherent attack chains mapped to the MITRE ATT&CK framework.
+4. **Human-in-the-Loop Containment:** Enforce a strict human authorization gate before executing remediation actions.
+5. **State-Level Verification:** Validate containment effectiveness by proving that subsequent unauthorized actions by the compromised identity result in actual `ACCESS DENIED` errors.
 
 ---
 
-## What this is
+## 2. System Architecture & End-to-End Workflow
 
-A complete, runnable AI incident-response toolkit:
+The repository is architected into two separate communicating applications:
+1. **`simulated-cloud/` (Port 9000 & 3000):** A stateful mock AWS cloud providing realistic IAM users, access keys, active sessions, S3 buckets/objects, and real-time CloudTrail audit logging.
+2. **`ai-incident-response-agent-toolkit/` (Port 8000 & 3001):** The core CDR detection engine, event correlator, GenAI reasoning agent, FastAPI backend, and Next.js analyst dashboard.
 
-- **Master operating contract + cloud / host specialists** —
-  `agents/ir-agent.system.md` + `agents/aws-ir.system.md` +
-  `agents/azure-ir.system.md` + `agents/gcp-ir.system.md` +
-  `agents/windows-ir.system.md`. Every investigation begins at one Point A
-  and validates outward with the two-source rule.
-- **Enrichment microservices** — Dockerized HTTP wrappers around VirusTotal,
-  AbuseIPDB, Shodan, MalwareBazaar, and YARA (`enrichment-agents/`).
-- **Cloud + host telemetry tools** — boto3 (AWS), Microsoft Graph / Sentinel
-  KQL (Azure), Windows Event Log + Sysmon + Scheduled Tasks + processes
-  (Windows). Each tool has a **sample mode** that reads from
-  `sample-telemetry/<platform>/*.json` so the entire demo runs without any
-  cloud credentials.
-- **Attack-graph builder + ATT&CK mapper** — turns confirmed events into a
-  causal graph and tags every node with MITRE ATT&CK
-  (`ir_agent/graph/`).
-- **Staged containment runbooks** — parameterized YAML actions with
-  approval gates baked in (`runbooks/aws`, `runbooks/azure`,
-  `runbooks/windows`).
-- **Dark-themed report renderer** — `report.html` with attack graph,
-  executive narrative, ranked runbook, ATT&CK coverage map, and the Devel
-  Group brand (`ir_agent/report/`).
-- **MCP-ready tool registry** — every tool registered in
-  `config/tools.yaml` is one line away from an MCP server manifest.
-- **Sample alerts + synthetic breach dataset** — AWS leaked-IAM-key,
-  Azure AiTM token replay, Windows PsExec lateral movement.
+```mermaid
+flowchart LR
+    A[Simulated Cloud API<br/>:9000] -->|1. CloudTrail Audit Logs| B[Cloud Event Collector]
+    B -->|2. Synthetic Events| C[Detection Engine]
+    C -->|3. Triggered Rules| D[Correlation Engine]
+    D -->|4. Correlated Incident| E[GenAI Bridge / Ollama<br/>qwen2.5:1.5b]
+    E -->|5. Attack Narrative & Staged Actions| F[Human Analyst Approval Gate]
+    F -->|6. Approved Containment| G[Containment Execution<br/>(State Changes)]
+    G -->|7. Disable Keys / Revoke Sessions| A
+    G -->|8. Probe Unauthorized Request| H[Access-Denied Verification]
+    H -->|9. Verified Result| I[HTML & JSON Incident Reports]
+```
 
----
-
-## Documentation
-
-| Doc | What's in it |
-|-----|--------------|
-| [INSTALL.md](INSTALL.md) | git clone → docker compose up → `ir-agent investigate` in 3 commands. |
-| [EXERCISE.md](EXERCISE.md) | Villa mini-CTF — 5 forensic questions over the generated report. |
-| [VILLA.md](VILLA.md) | Devel Group villa pitch — what attendees get, how to bring their own dataset. |
-| [CLAUDE.md](CLAUDE.md) | Project context for Claude Code — drop this and Claude already knows the toolkit. |
+### Step-by-Step Workflow
+1. **Controlled Attack Simulation:** An automated attack controller simulates realistic attacker actions (credential compromise, privilege escalation, S3 discovery, and data exfiltration).
+2. **Audit Event Ingestion:** The collector pulls authentic CloudTrail-style audit records from `GET /api/audit/events`.
+3. **Rule-Based Detection:** Multi-stage detection rules identify high-risk behaviors (unauthorized policy modifications, abnormal downloads, sensitive bucket access).
+4. **Event Correlation:** The correlation engine chains related events by actor, identity, and time window, synthesizing a single `CorrelatedIncident`.
+5. **Autonomous GenAI Investigation:** The GenAI bridge prompts a local LLM (`qwen2.5:1.5b`) through Ollama. The model performs tool-driven investigations to reconstruct the attack path, assess blast radius, and recommend specific containment actions.
+6. **Human Approval Gate:** Containment actions are presented on the analyst dashboard or CLI. Execution pauses until explicitly authorized.
+7. **Simulated Cloud State Containment:** Upon approval, the system makes REST calls to deactivate the compromised IAM access key and revoke active sessions.
+8. **Post-Containment Verification:** The system immediately attempts a simulated access request using the compromised credentials to verify that access is blocked (`403 Access Denied`).
+9. **Report Generation:** Generates an interactive dark-mode HTML report and structured JSON export with ATT&CK mappings, narrative timeline, and audit trails.
 
 ---
 
-## Quickstart — three commands
+## 3. Technology Stack
 
+| Layer | Technologies |
+| :--- | :--- |
+| **Backend & Detection Core** | Python 3.10+, FastAPI, Pydantic v2, Uvicorn, SSE-Starlette, HTTPX, Click, Rich |
+| **Local GenAI / LLM** | Ollama, `qwen2.5:1.5b` (Local CPU/GPU inference via REST API) |
+| **Analyst Dashboard** | Next.js 16, React 19, TypeScript, Tailwind CSS v4, Lucide React Icons |
+| **Reporting & Graph Engine** | Jinja2, Markdown-it-py, MITRE ATT&CK Mapping (`config/mitre-attack-map.yaml`) |
+| **Simulated Environment** | Stateful FastAPI AWS Cloud Emulator (IAM, S3, Sessions, Audit Logging) |
+| **Testing** | Pytest, Pytest-AnyIO, HTTPX TestClient |
+
+---
+
+## 4. Repository Structure
+
+```
+.
+├── simulated-cloud/                        # Separate Stateful AWS Cloud Emulator
+│   ├── backend/                           # FastAPI Cloud API (Port 9000)
+│   │   ├── app/routers/                   # IAM, S3, Auth, Security, Audit endpoints
+│   │   └── run.py                         # Startup script
+│   └── frontend/                          # Next.js Cloud Console (Port 3000)
+│
+└── ai-incident-response-agent-toolkit/     # Main Cloud Detection & Response (CDR) System
+    ├── config/                            # Tool registries and MITRE ATT&CK maps
+    │   ├── mitre-attack-map.yaml          # ATT&CK technique definitions
+    │   ├── tools.yaml                     # Tool registry and schemas
+    │   └── tenant.example.aws.yaml        # AWS tenant fallback config
+    ├── detection/                         # Rule-Based Detection Engine
+    │   └── engine.py                      # Multi-stage detection logic
+    ├── correlation/                       # Event Correlation Engine
+    │   └── engine.py                      # Temporal & actor-based correlation
+    ├── ir_agent/                          # Core CDR Pipeline & GenAI Integration
+    │   ├── cloud/                         # Simulated cloud client, collector, attack controller, containment
+    │   ├── genai_bridge.py                # Bridge between incidents and Ollama LLM
+    │   ├── llm/                           # Local Ollama client (qwen2.5:1.5b)
+    │   ├── orchestrator.py                # Autonomous investigation loop
+    │   ├── graph/                         # Attack graph construction and schema
+    │   ├── report/                        # HTML & JSON report renderers
+    │   ├── response_actions.py            # Containment action definitions
+    │   └── cli.py                         # Command-line interface (`ir-agent`)
+    ├── simulator/                         # In-memory fallback simulation engine
+    ├── sample-telemetry/                  # Static AWS sample datasets for offline testing
+    ├── tests/                             # Unit, integration, and API test suites
+    ├── web/
+    │   ├── api/                           # CDR FastAPI Backend (Port 8000)
+    │   │   └── main.py                    # REST and SSE endpoints
+    │   └── frontend/                      # CDR Analyst Dashboard (Port 3001)
+    ├── pyproject.toml                     # Python build & dependency metadata
+    └── LICENSE                            # Apache 2.0 License
+```
+
+---
+
+## 5. Prerequisites & Environment Setup
+
+### Prerequisites
+1. **Python 3.10 or higher**
+2. **Node.js 18+ and npm**
+3. **Ollama** installed on your system ([https://ollama.com](https://ollama.com))
+
+### 1. Setup Ollama & Local Model
+Start Ollama and pull the lightweight `qwen2.5:1.5b` model:
 ```bash
-git clone https://github.com/develgroup/ai-incident-response-agent-toolkit.git
-cd ai-incident-response-agent-toolkit
-cp .env.example .env        # add ANTHROPIC_API_KEY (+ optional VT/AbuseIPDB/Shodan keys)
+# Start Ollama service in a terminal
+ollama serve
 
-docker compose up -d
+# Pull the model (in another terminal)
+ollama pull qwen2.5:1.5b
+```
+
+---
+
+## 6. Running the Applications
+
+### Step 1: Start the Sibling Simulated Cloud
+Navigate to `simulated-cloud/backend`:
+```bash
+cd simulated-cloud/backend
+pip install -r requirements.txt
+python run.py
+```
+*The Simulated Cloud Backend starts at `http://localhost:9000`.*
+
+*(Optional) Start the Simulated Cloud Frontend console:*
+```bash
+cd simulated-cloud/frontend
+npm install
+npm run dev
+```
+*Simulated Cloud UI available at `http://localhost:3000`.*
+
+---
+
+### Step 2: Start the CDR System
+
+#### A. Start CDR FastAPI Backend (Port 8000)
+Open a new terminal in `ai-incident-response-agent-toolkit/`:
+```bash
+cd ai-incident-response-agent-toolkit
+
+# Create and activate virtual environment
+python -m venv .venv
+.\.venv\Scripts\activate      # Windows
+# source .venv/bin/activate   # Linux / macOS
+
+# Install dependencies in editable mode
 pip install -e .
 
-# AWS demo — sample-mode (no credentials needed)
-ir-agent investigate --signal alerts/aws-guardduty-cred-exfil.json --sample
+# Copy environment config
+cp .env.example .env
+
+# Start FastAPI backend
+python -m uvicorn web.api.main:app --host 0.0.0.0 --port 8000 --reload
 ```
+*CDR API and Swagger UI available at `http://localhost:8000/docs`.*
 
-Open `out/report.html` in any browser.
-
----
-
-## CLI flags
-
+#### B. Start CDR Analyst Dashboard (Port 3001)
+Open a new terminal in `ai-incident-response-agent-toolkit/web/frontend`:
 ```bash
-ir-agent investigate --signal <point_a.json>
-                     [--cloud {aws|azure|gcp|windows}]   # forces routing
-                     [--enrich <subset>]                  # see below
-                     [--sample | --live]                   # default --live
-                     [--out <dir>]                         # default ./out
+cd ai-incident-response-agent-toolkit/web/frontend
+npm install
+npm run dev -- -p 3001
 ```
+*Open the CDR Analyst Dashboard at `http://localhost:3001`.*
 
-`--enrich` values:
+---
 
-| Value | What it enables |
-|-------|------------------|
-| `all` (default) | All five enrichment providers (VT, AbuseIPDB, Shodan, MalwareBazaar, YARA). |
-| `none` | No enrichment — telemetry + reasoning only. |
-| `virustotal,abuseipdb,shodan,...` | Comma-separated provider IDs. |
-| `vt,ai,sh,mb` | Short aliases (vt=virustotal, ai=abuseipdb, sh=shodan, mb=malwarebazaar). |
+## 7. Demonstration & Usage
 
-Examples:
+### Method 1: Web Dashboard Walkthrough (Recommended)
+1. Navigate to `http://localhost:3001`.
+2. Ensure the top status bar indicates **"Cloud: Online (Port 9000)"** and **"Ollama: Ready"**.
+3. Click **"Run Full Demo"**.
+4. Observe the live pipeline execution:
+   - **Event Stream:** Live CloudTrail audit logs appear in real time.
+   - **Detections & Correlation:** Incidents trigger and group correlated events.
+   - **GenAI Investigation:** Ollama (`qwen2.5:1.5b`) streams its root-cause investigation narrative, timeline, and impact analysis.
+   - **Containment Decision:** Review the recommended containment actions and click **"Approve Containment"**.
+   - **Verification:** The dashboard displays confirmation that the identity is blocked (`ACCESS DENIED`).
+5. Click **"Download HTML Report"** or **"Download JSON Report"** to export the findings.
 
+### Method 2: Command-Line Interface (CLI)
+You can also run the complete demo directly from the terminal:
 ```bash
-# Force AWS, VirusTotal-only enrichment
-ir-agent investigate --signal alerts/aws-guardduty-cred-exfil.json \
-                     --sample --cloud aws --enrich virustotal
+cd ai-incident-response-agent-toolkit
 
-# Azure AiTM demo
-ir-agent investigate --signal alerts/azure-aitm-token-replay.json --sample
+# Run full automated demo against live simulated cloud (Port 9000)
+ir-agent demo --mode external --cloud-url http://localhost:9000
 
-# Windows host (PsExec lateral movement)
-ir-agent investigate --signal alerts/windows-psexec-lateral.json --sample
+# Non-interactive / fast mode (auto-approves containment)
+ir-agent demo --fast --yes
+
+# Run offline investigation against static sample telemetry
+ir-agent investigate --signal alerts/aws-guardduty-cred-exfil.json --sample --enrich none
 ```
+*Reports are saved automatically to `ai-incident-response-agent-toolkit/out/`.*
 
 ---
 
-## Deterministic demo (no Anthropic API key)
+## 8. Containment & Verification Details
 
-The repo ships with two scripts that drive the exact same tool surface the
-LLM would — useful for verification, CI, or showing the output without
-spending tokens:
+Containment safety is a core tenet of this system:
+1. **Staged Proposals:** The GenAI model or correlation engine only *stages* containment actions; it cannot execute them without human sign-off.
+2. **State Modification:** When containment is approved (`POST /api/simulation/contain`), the CDR client invokes `POST /api/security/block-identity` on the simulated cloud to disable the IAM access key and revoke active sessions.
+3. **Access-Denied Verification:** After containment, `POST /api/simulation/verify` attempts a sensitive read request (`GET /api/s3/buckets/finance-data/objects/financial_report.pdf`) using the attacker's credentials. The verification succeeds only when the cloud returns an explicit `403 Forbidden` response and records an `ACCESS_DENIED` audit event.
 
+---
+
+## 9. Running Automated Tests
+
+Run the complete test suite using pytest:
 ```bash
-python tools/run_demo.py            # AWS leaked-key → snapshot exfil
-python tools/run_demo_windows.py    # Windows PsExec lateral movement
+cd ai-incident-response-agent-toolkit
+pytest -v
 ```
 
-Both produce `out/report.html` (or `report_windows.html`) and the matching
-`report.json`.
+### Test Suite Coverage:
+- `test_api.py`: FastAPI endpoint responses, SSE event stream, containment approval flow.
+- `test_attack_controller.py`: Scenario step execution and payload validation.
+- `test_cloud_client.py`: HTTP communication with simulated cloud endpoints.
+- `test_cloud_collector.py`: Event parsing and schema normalization.
+- `test_correlation.py`: Correlation windowing and incident grouping.
+- `test_detection.py`: Rule trigger thresholds and false-positive handling.
+- `test_external_containment.py`: Containment execution and access-denied validation.
+- `test_external_integration.py`: End-to-end integration against live simulated cloud (auto-skipped if port 9000 is offline).
+- `test_integration.py`: GenAI bridge data transformation and CLI regression checks.
+- `test_response_actions.py`: Containment action recommendations and status mappings.
+- `test_simulator.py`: In-memory fallback simulator state transitions.
 
 ---
 
-## Repository layout
+## 10. Troubleshooting
 
-```
-ai-incident-response/
-├── README.md                  · this file
-├── INSTALL.md   EXERCISE.md   VILLA.md   CLAUDE.md
-├── LICENSE                    · Apache-2.0
-├── docker-compose.yml         · 5 enrichment microservices
-├── .env.example               · API keys + tenant pointers
-├── pyproject.toml             · the ir-agent CLI package
-│
-├── agents/                    · System prompts (the operating contract)
-│   ├── ir-agent.system.md     · Master orchestrator contract
-│   ├── orchestrator.system.md · Cloud/host-routing wrapper
-│   ├── aws-ir.system.md       · AWS specialist
-│   ├── azure-ir.system.md     · Azure / Entra ID / M365 specialist
-│   ├── gcp-ir.system.md       · GCP / Cloud Identity specialist
-│   └── windows-ir.system.md   · Windows host specialist
-│
-├── config/                    · Four-layer stack
-│   ├── tools.yaml             · Tool registry (enrichment + telemetry + action)
-│   ├── enrichment.yaml        · Enrichment endpoints, rate limits, scoring
-│   ├── mitre-attack-map.yaml  · cloud-event / Windows-EventID → ATT&CK
-│   ├── tenant.example.aws.yaml
-│   ├── tenant.example.azure.yaml
-│   └── tenant.example.windows.yaml
-│
-├── enrichment-agents/         · Dockerized recon / IOC agents
-│   ├── virustotal/ abuseipdb/ shodan/ malwarebazaar/ yara/
-│
-├── ir_agent/                  · Python package (CLI + orchestrator)
-│   ├── cli.py                 · ir-agent investigate
-│   ├── orchestrator.py        · The tool-use loop
-│   ├── config.py              · Loads tenant + tools.yaml + --enrich filter
-│   ├── llm/                   · Anthropic SDK wrapper, prompt caching
-│   ├── tools/
-│   │   ├── enrichment/        · HTTP clients to the docker services
-│   │   ├── telemetry/         · boto3 + MS Graph + Windows EventLog
-│   │   └── action/            · Staged containment (aws/azure/windows)
-│   ├── graph/                 · Attack-graph builder, schema, MITRE mapper
-│   └── report/                · Dark-themed Jinja2 report.html
-│
-├── runbooks/                  · Containment runbook templates
-│   ├── aws/                   · revoke-access-key, block-ip-waf, isolate-instance, ...
-│   ├── azure/                 · revoke-sessions, remove-app-credential, ...
-│   └── windows/               · isolate-host, kill-process, disable-account, ...
-│
-├── alerts/                    · Sample Point A signals
-│   ├── aws-guardduty-cred-exfil.json
-│   ├── azure-aitm-token-replay.json
-│   └── windows-psexec-lateral.json
-│
-├── sample-telemetry/          · Synthetic breach dataset
-│   ├── aws/                   · cloudtrail / guardduty / vpcflow / iam / config
-│   ├── azure/                 · signin / audit / activity / graph / officeactivity
-│   └── windows/               · security_events / sysmon / scheduled_tasks / processes
-│
-└── tools/
-    ├── run_demo.py            · AWS deterministic demo
-    └── run_demo_windows.py    · Windows deterministic demo
-```
+| Issue | Root Cause | Resolution |
+| :--- | :--- | :--- |
+| `Simulated Cloud is unreachable at http://localhost:9000` | Simulated cloud backend not started | Run `python run.py` in `simulated-cloud/backend`. |
+| `Ollama connection failed (http://localhost:11434)` | Ollama service is not running | Run `ollama serve` in a terminal window. |
+| `Model qwen2.5:1.5b not found` | The model was not pulled | Execute `ollama pull qwen2.5:1.5b`. |
+| `Port 3000 in use` | `simulated-cloud` frontend is on 3000 | Start CDR frontend with `npm run dev -- -p 3001`. |
+| `Slow GenAI investigation` | Running local model on CPU | `qwen2.5:1.5b` typically takes 5–15 seconds on CPU. Ensure Ollama has sufficient RAM. |
 
 ---
 
-## The operating contract
+## 11. Scope, Limitations & Ethical Disclosure
 
-Every investigation follows the rules in `agents/ir-agent.system.md`:
-
-1. **Start at Point A.** One alert, one anomaly. Never a blank page.
-2. **Two-source rule.** Every node confirmed by two independent sources,
-   else `hypothesis`.
-3. **Cite everything.** Every node and edge references its log line, event
-   ID, or tool response.
-4. **MITRE ATT&CK mapped.** Every node tagged with technique ID + name.
-5. **Humans own irreversible actions.** Containment is *staged* — the
-   agent never auto-executes destructive changes.
+- **Controlled Environment:** Designed exclusively for educational and research evaluation using simulated cloud APIs.
+- **Simulated Attacker:** The attack controller operates against the isolated local mock cloud (`localhost:9000`) and does not target real AWS infrastructure.
+- **Local Model Constraints:** The small 1.5-billion parameter model (`qwen2.5:1.5b`) is chosen for portability and offline execution. Complex enterprise multi-cloud reasoning may require larger parameter models.
 
 ---
 
-## Adoption path
+## 12. License
 
-| Phase | Weeks | AI owns | Humans own |
-|-------|-------|---------|-----------|
-| **Assist** | 1–4 | Drafts the timeline; runs enrichment | Verifies every node, executes everything |
-| **Accelerate** | Months 2–3 | Owns enrichment + graph building; stages containment | Decisions, approval, execution |
-| **Orchestrate** | Month 4+ | Runs full loop, pre-stages containment | Approves at the gate |
-
-> *AI compresses the investigation. Humans still own the irreversible
-> decisions.*
-
----
-
-## Contributing
-
-Pull requests are welcome — for non-trivial changes please open an issue
-first to discuss the design. The patterns to keep in mind:
-
-- **`tools.yaml` is the single source of truth.** Every new tool is one
-  Python function under `ir_agent/tools/*` plus one entry in
-  `config/tools.yaml`.
-- **Telemetry tools must support both modes.** Every reader checks
-  `in_sample_mode()` and falls back to a `sample-telemetry/<cloud>/*.json`
-  fixture so the demo runs without cloud credentials. See
-  [`ir_agent/tools/telemetry/aws_cloudtrail.py`](ir_agent/tools/telemetry/aws_cloudtrail.py)
-  as the canonical example.
-- **Actions are staged, never executed.** Anything under
-  `ir_agent/tools/action/*` must return a `proposed-action` object with
-  `approval_required: true`. The runbooks under `runbooks/<cloud>/` are
-  the only place where the *actual* AWS / Azure / Windows command lives.
-- **MITRE coverage matters.** New cloud events or Windows EventIDs need a
-  mapping in `config/mitre-attack-map.yaml`.
-
-Before opening a PR, run the deterministic demo and confirm
-`out/report.html` still renders cleanly:
-
-```bash
-python tools/run_demo.py
-```
-
-## Reporting security issues
-
-Please **do not** open public GitHub issues for vulnerabilities in this
-toolkit. Email `security@devel.group` with details and we'll respond
-within 72h.
-
-## Citation
-
-If this toolkit informs published research, training material, or a
-public incident write-up, a citation is appreciated:
-
-```bibtex
-@software{devel_ai_ir_toolkit,
-  title  = {AI-Driven Incident Response Toolkit},
-  author = {Fern{\'a}ndez, Camilo and {Devel Group · Red Spears Labs}},
-  year   = {2026},
-  url    = {https://github.com/develgroup/ai-incident-response-agent-toolkit},
-  note   = {Apache-2.0}
-}
-```
-
-## License
-
-Apache-2.0 — see [LICENSE](LICENSE). Contributions welcome. Built for
-LATAM banking and fintech, released for the global security community.
-
----
-
-<p align="center">
-  <strong>Devel Group · Red Spears Labs</strong><br>
-  <em>Intelligence-Driven Cybersecurity</em><br>
-  <a href="https://www.devel.group">www.devel.group</a>
-</p>
+This project is licensed under the [Apache License 2.0](LICENSE).

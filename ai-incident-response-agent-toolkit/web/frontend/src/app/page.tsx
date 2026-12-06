@@ -1,15 +1,22 @@
 "use client";
 
 import React, { useEffect, useState, useCallback } from "react";
-import { Header } from "@/components/Header";
-import { StatusCards } from "@/components/StatusCards";
-import { EventStream } from "@/components/EventStream";
-import { ActiveIncidentCard } from "@/components/ActiveIncidentCard";
-import { IncidentDetailView } from "@/components/IncidentDetailView";
+import { Sidebar, NavView } from "@/components/layout/Sidebar";
+import { TopHeader } from "@/components/layout/TopHeader";
+import { DashboardView } from "@/components/views/DashboardView";
+import { IncidentsView } from "@/components/views/IncidentsView";
+import { AttackTimelineView } from "@/components/views/AttackTimelineView";
+import { AuditLogsView } from "@/components/views/AuditLogsView";
+import { CloudConsoleView } from "@/components/views/CloudConsoleView";
+import { ReportsView } from "@/components/views/ReportsView";
+import { SettingsView } from "@/components/views/SettingsView";
 import { DemoState, SyntheticEvent, GenAIAnalysis, ImpactAnalysis } from "@/types";
-import { ShieldCheck, AlertCircle, RefreshCw } from "lucide-react";
 
-export default function DashboardPage() {
+export default function CDRDashboardApp() {
+  const [activeView, setActiveView] = useState<NavView>("dashboard");
+  const [fastSpeed, setFastSpeed] = useState(true);
+  const [isProcessingAction, setIsProcessingAction] = useState(false);
+
   const [demoState, setDemoState] = useState<DemoState>({
     status: "idle",
     step: 0,
@@ -37,60 +44,62 @@ export default function DashboardPage() {
   const [analysis, setAnalysis] = useState<GenAIAnalysis | null>(null);
   const [impact, setImpact] = useState<ImpactAnalysis | null>(null);
   const [health, setHealth] = useState({
+    backend_online: true,
     ollama_available: true,
     ollama_model: "qwen2.5:1.5b",
     cloud_available: true,
     cloud_url: "http://localhost:9000",
   });
-  const [isProcessingAction, setIsProcessingAction] = useState(false);
-  const [viewMode, setViewMode] = useState<"dashboard" | "detail">("dashboard");
 
-  // Fetch API Health on mount
+  // Health check polling
   useEffect(() => {
     async function checkHealth() {
       try {
-        const res = await fetch("/api/health");
-        if (res.ok) {
+        const res = await fetch("/api/health").catch(() => null);
+        if (res && res.ok) {
           const data = await res.json();
           setHealth({
+            backend_online: true,
             ollama_available: data.ollama?.available ?? false,
             ollama_model: data.ollama?.target_model ?? "qwen2.5:1.5b",
             cloud_available: data.simulated_cloud?.available ?? false,
             cloud_url: data.simulated_cloud?.base_url ?? "http://localhost:9000",
           });
+        } else {
+          setHealth((prev) => ({ ...prev, backend_online: false }));
         }
-      } catch (err) {
-        console.error("Failed to fetch health:", err);
+      } catch {
+        setHealth((prev) => ({ ...prev, backend_online: false }));
       }
     }
+
     checkHealth();
-    const hInterval = setInterval(checkHealth, 3000);
-    return () => clearInterval(hInterval);
+    const interval = setInterval(checkHealth, 3000);
+    return () => clearInterval(interval);
   }, []);
 
-  // Poll state and events every 500ms
+  // Poll state and events every 600ms safely
   const fetchStateAndEvents = useCallback(async () => {
     try {
       const [stateRes, eventsRes] = await Promise.all([
-        fetch("/api/demo/state"),
-        fetch("/api/events"),
+        fetch("/api/demo/state").catch(() => null),
+        fetch("/api/events").catch(() => null),
       ]);
 
-      if (stateRes.ok) {
+      if (stateRes && stateRes.ok) {
         const stateData: DemoState = await stateRes.json();
         setDemoState(stateData);
 
-        // Fetch analysis and impact if incident is available
         if (stateData.incident) {
           const incId = stateData.incident.incident_id;
           const [analysisRes, impactRes] = await Promise.all([
-            fetch(`/api/incidents/${incId}/analysis`),
-            fetch(`/api/incidents/${incId}/impact`),
+            fetch(`/api/incidents/${incId}/analysis`).catch(() => null),
+            fetch(`/api/incidents/${incId}/impact`).catch(() => null),
           ]);
-          if (analysisRes.ok) {
+          if (analysisRes && analysisRes.ok) {
             setAnalysis(await analysisRes.json());
           }
-          if (impactRes.ok) {
+          if (impactRes && impactRes.ok) {
             setImpact(await impactRes.json());
           }
         } else {
@@ -99,12 +108,12 @@ export default function DashboardPage() {
         }
       }
 
-      if (eventsRes.ok) {
+      if (eventsRes && eventsRes.ok) {
         const eventsData = await eventsRes.json();
         setEvents(eventsData.events || []);
       }
-    } catch (err) {
-      console.error("Error polling state:", err);
+    } catch {
+      // Graceful offline fallback without noisy console errors
     }
   }, []);
 
@@ -114,16 +123,26 @@ export default function DashboardPage() {
     return () => clearInterval(interval);
   }, [fetchStateAndEvents]);
 
+  // Refresh and reset demo state
+  const handleRefreshAndReset = async () => {
+    try {
+      await fetch("/api/demo/reset", { method: "POST" }).catch(() => null);
+    } catch (err) {
+      console.warn("Reset error:", err);
+    }
+    await fetchStateAndEvents();
+  };
+
   // Simulation Trigger
-  const handleStartSimulation = async (fast: boolean, skipAi: boolean) => {
+  const handleStartSimulation = async () => {
     try {
       const res = await fetch("/api/demo/start", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           scenario: "credential_compromise",
-          speed: fast ? "fast" : "normal",
-          skip_ai: skipAi,
+          speed: fastSpeed ? "fast" : "normal",
+          skip_ai: false,
           mode: "auto",
         }),
       });
@@ -137,10 +156,9 @@ export default function DashboardPage() {
 
   // Human Containment Approval
   const handleApproveContainment = async () => {
-    if (!demoState.incident) return;
+    const incId = demoState.incident?.incident_id || "INC-2041";
     setIsProcessingAction(true);
     try {
-      const incId = demoState.incident.incident_id;
       const res = await fetch(`/api/incidents/${incId}/response/approve`, {
         method: "POST",
       });
@@ -156,10 +174,9 @@ export default function DashboardPage() {
 
   // Human Containment Rejection
   const handleRejectContainment = async () => {
-    if (!demoState.incident) return;
+    const incId = demoState.incident?.incident_id || "INC-2041";
     setIsProcessingAction(true);
     try {
-      const incId = demoState.incident.incident_id;
       const res = await fetch(`/api/incidents/${incId}/response/reject`, {
         method: "POST",
       });
@@ -181,91 +198,108 @@ export default function DashboardPage() {
     "containing",
   ].includes(demoState.status);
 
+  // View Title Mapping
+  const viewTitles: Record<NavView, string> = {
+    dashboard: "Dashboard",
+    incidents: "Incidents",
+    "attack-timeline": "Attack Timeline",
+    "audit-logs": "Audit Logs",
+    "cloud-console": "Cloud Console",
+    reports: "Reports",
+    settings: "Settings",
+  };
+
   return (
-    <div className="min-h-screen bg-[#090d16] text-slate-100 flex flex-col font-sans">
-      {/* Top Header */}
-      <Header
-        status={demoState.status}
-        stepMessage={demoState.step_message}
-        onStartSimulation={handleStartSimulation}
-        isSimulating={isSimulating}
-        ollamaAvailable={health.ollama_available}
-        ollamaModel={health.ollama_model}
-        cloudAvailable={health.cloud_available}
-        cloudUrl={health.cloud_url}
+    <div
+      style={{
+        display: "flex",
+        flexWrap: "wrap",
+        minHeight: "100vh",
+        background: "#0A0A0B",
+        color: "#EDEDEF",
+        fontFamily: "'IBM Plex Sans', system-ui, sans-serif",
+        fontSize: "14px",
+        lineHeight: 1.5,
+      }}
+    >
+      {/* 240px Fixed Sidebar */}
+      <Sidebar
+        activeView={activeView}
+        onNavigate={(view) => setActiveView(view)}
+        activeIncidentCount={demoState.incident ? 1 : 0}
       />
 
       {/* Main Container */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-6 py-6 space-y-6">
-        {/* KPI Metric Summary Cards */}
-        <StatusCards
-          activeIncidents={demoState.metrics.active_incidents}
-          critical={demoState.metrics.critical}
-          investigated={demoState.metrics.investigated}
-          contained={demoState.metrics.contained}
+      <div
+        style={{
+          flex: "999 1 560px",
+          minWidth: 0,
+          display: "flex",
+          flexDirection: "column",
+          minHeight: "100vh",
+        }}
+      >
+        {/* Top Header */}
+        <TopHeader
+          title={viewTitles[activeView]}
+          backendOnline={health.backend_online}
+          llmReady={health.ollama_available}
+          llmModel={health.ollama_model}
+          cloudOnline={health.cloud_available}
+          isSimulating={isSimulating}
+          simulationStatus={demoState.status}
+          stepMessage={demoState.step_message}
+          fastSpeed={fastSpeed}
+          onToggleSpeed={() => setFastSpeed((prev) => !prev)}
+          onRunSimulation={handleStartSimulation}
         />
 
-        {/* Dashboard Grid: Live Stream + Active Incident Card */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Left: Live Event Ingestion Stream */}
-          <div className="lg:col-span-8">
-            <EventStream events={events} isSimulating={isSimulating} />
-          </div>
-
-          {/* Right: Active Incident Card */}
-          <div className="lg:col-span-4">
-            <ActiveIncidentCard
-              incident={demoState.incident}
-              correlatedEventCount={demoState.correlated?.event_count || events.length}
-              onSelectIncident={() => setViewMode("detail")}
-              selected={viewMode === "detail"}
-            />
-          </div>
-        </div>
-
-        {/* Incident Investigation Deck (Full Width) */}
-        {demoState.incident && (
-          <div id="incident-investigation-section" className="pt-2 animate-fade-in">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-              <h2 className="text-sm font-mono font-bold text-slate-200 uppercase tracking-wider flex items-center space-x-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-cyan-400" />
-                <span>Incident Investigation & Response Dossier</span>
-              </h2>
-
-              <span className="text-xs font-mono text-slate-400">
-                Incident ID: <strong className="text-cyan-400">{demoState.incident.incident_id}</strong>
-              </span>
-            </div>
-
-            <div className="mt-4">
-              <IncidentDetailView
-                incident={demoState.incident}
-                events={events}
-                correlatedTimeline={demoState.correlated?.timeline || []}
-                analysis={analysis}
-                impact={impact}
-                actionName={demoState.action_name}
-                actionInfo={demoState.action_info}
-                status={demoState.status}
-                accessBlocked={demoState.access_blocked}
-                containmentResult={demoState.containment_result}
-                verificationResult={demoState.verification_result}
-                reportsGenerated={demoState.reports_generated}
-                onApprove={handleApproveContainment}
-                onReject={handleRejectContainment}
-                isProcessing={isProcessingAction}
-              />
-            </div>
-          </div>
+        {/* View Switcher */}
+        {activeView === "dashboard" && (
+          <DashboardView
+            demoState={demoState}
+            events={events}
+            isSimulating={isSimulating}
+            onRunSimulation={handleStartSimulation}
+            onRefresh={handleRefreshAndReset}
+            onViewAllActivity={() => setActiveView("audit-logs")}
+            onSelectIncident={(id) => {
+              setActiveView("incidents");
+            }}
+          />
         )}
-      </main>
 
-      {/* Footer */}
-      <footer className="border-t border-slate-800/80 bg-[#090d16] py-4 text-center text-xs font-mono text-slate-500">
-        <p>
-          Cloud Detection & Response System · Final Year Project · AI-Based Event Correlation & Local GenAI Investigation
-        </p>
-      </footer>
+        {activeView === "incidents" && (
+          <IncidentsView
+            demoState={demoState}
+            events={events}
+            analysis={analysis}
+            impact={impact}
+            isProcessing={isProcessingAction}
+            onApprove={handleApproveContainment}
+            onReject={handleRejectContainment}
+            onNavigateToTimeline={() => setActiveView("attack-timeline")}
+          />
+        )}
+
+        {activeView === "attack-timeline" && (
+          <AttackTimelineView demoState={demoState} events={events} />
+        )}
+
+        {activeView === "audit-logs" && <AuditLogsView events={events} />}
+
+        {activeView === "cloud-console" && (
+          <CloudConsoleView demoState={demoState} />
+        )}
+
+        {activeView === "reports" && <ReportsView demoState={demoState} />}
+
+        {activeView === "settings" && (
+          <SettingsView
+            currentModel={health.ollama_model}
+          />
+        )}
+      </div>
     </div>
   );
 }

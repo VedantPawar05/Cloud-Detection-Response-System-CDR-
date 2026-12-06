@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard | CDR System</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#0A0A0B}
+a{color:inherit;text-decoration:none}
+button,input{font-family:inherit}
+:focus-visible{outline:2px solid #FF3B3F;outline-offset:2px}
+.nav{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:6px;color:#9B9BA4;font-size:14px}
+.nav:hover{background:#17171A;color:#EDEDEF}
+.nav.on{background:rgba(255,59,63,.12);color:#FF3B3F;font-weight:600}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:6px;border:1px solid #2E2E33;background:transparent;color:#EDEDEF;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#1A1A1E}
+.btn.primary{background:#D81F26;border-color:#D81F26;color:#fff;font-weight:600}
+.btn.primary:hover{background:#EF2D34}
+.btn.sm{min-height:36px;padding:0 14px;font-size:13px}
+.panel{background:#131315;border:1px solid #232327;border-radius:8px}
+.row{border-top:1px solid #1C1C20}
+.row:hover{background:#17171A}
+.pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:12px;font-size:12px;font-weight:600;white-space:nowrap}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.critical{color:#FF3B3F;background:rgba(255,59,63,.14)}
+.high{color:#FF9142;background:rgba(255,145,66,.14)}
+.medium{color:#F5C542;background:rgba(245,197,66,.13)}
+.low{color:#8FA0B8;background:rgba(143,160,184,.14)}
+.good{color:#4ADE80;background:rgba(74,222,128,.12)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+</style>
+</head>
+<body>
+<div style="display:flex;flex-wrap:wrap;min-height:1240px;background:#0A0A0B;color:#EDEDEF;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:14px;line-height:1.5">
+
+<aside style="flex:0 0 240px;width:240px;box-sizing:border-box;background:#0E0E10;border-right:1px solid #232327;padding:24px 16px;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;align-items:center;gap:12px;padding:0 6px">
+<svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5l8-3z" fill="#D81F26"></path><path d="M12 7l3.5 2v4l-3.5 3.5L8.5 13V9L12 7z" fill="#0A0A0B"></path></svg>
+<div style="display:flex;flex-direction:column;line-height:1.1"><span style="font-family: &quot;Barlow Condensed&quot;, &quot;Arial Narrow&quot;, sans-serif; font-size: 24px; font-weight: 700; letter-spacing: 0.12em">CDR SYSTEM</span></div>
+</div>
+<nav style="display:flex;flex-direction:column;gap:2px">
+<a class="nav on" href="index.html">Dashboard</a>
+<a class="nav" href="incidents.html">Incidents</a>
+<a class="nav" href="attack-timeline.html">Attack Timeline</a>
+<a class="nav" href="audit-logs.html">Audit Logs</a>
+<a class="nav" href="cloud-console.html">Cloud Console</a>
+<a class="nav" href="reports.html">Reports</a>
+<a class="nav" href="settings.html">Settings</a>
+</nav>
+</aside>
+
+<div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column">
+
+<header style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 28px;padding:12px 32px;min-height:64px;box-sizing:border-box;border-bottom:1px solid #232327">
+<div style="font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-size:20px;font-weight:600;letter-spacing:.1em;text-transform:uppercase">Dashboard</div>
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px">
+<div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#9B9BA4"><span class="dot good"></span>Backend <span style="color:#EDEDEF;font-weight:500">Online</span></div>
+<div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#9B9BA4"><span class="dot good"></span>Local LLM <span style="color:#EDEDEF;font-weight:500">Ready</span></div>
+<button type="button" aria-label="Profile" style="width:40px;height:40px;border-radius:50%;border:1px solid #2E2E33;background:#131315;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9B9BA4" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"></path></svg></button>
+</div>
+</header>
+
+<main style="padding:32px;display:flex;flex-direction:column;gap:28px">
+
+<div style="display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:16px">
+<div style="display:flex;flex-direction:column;gap:6px;min-width:0">
+<h1 style="margin:0;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-size:44px;font-weight:600;line-height:1.05;letter-spacing:.01em">Dashboard</h1>
+<p style="margin:0;color:#9B9BA4;font-size:15px">Live view of cloud threats, AI investigations and containment status.</p>
+</div>
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px">
+<button type="button" class="btn">Export</button>
+<button type="button" class="btn">Refresh</button>
+<button type="button" class="btn primary">Run Simulation</button>
+</div>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:16px">
+<div class="panel" style="flex:1 1 220px;min-width:0;padding:20px 22px;display:flex;flex-direction:column;gap:14px">
+<div style="font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#9B9BA4">Open Incidents</div>
+<div style="font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-size:60px;font-weight:600;line-height:1">14</div>
+<div style="font-size:13px;color:#9B9BA4"><span style="color:#FF9142;font-weight:600">+3</span> since yesterday</div>
+</div>
+<div class="panel" style="flex:1 1 220px;min-width:0;padding:20px 22px;display:flex;flex-direction:column;gap:14px">
+<div style="font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#9B9BA4">Critical Alerts</div>
+<div style="font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-size:60px;font-weight:600;line-height:1;color:#FF3B3F">3</div>
+<div style="font-size:13px;color:#9B9BA4"><span style="color:#FF3B3F;font-weight:600">2</span> awaiting approval</div>
+</div>
+<div class="panel" style="flex:1 1 220px;min-width:0;padding:20px 22px;display:flex;flex-direction:column;gap:14px">
+<div style="font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#9B9BA4">Resources Monitored</div>
+<div style="font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-size:60px;font-weight:600;line-height:1">248</div>
+<div style="font-size:13px;color:#9B9BA4"><span style="color:#FF9142;font-weight:600">4</span> with public access</div>
+</div>
+<div class="panel" style="flex:1 1 220px;min-width:0;padding:20px 22px;display:flex;flex-direction:column;gap:14px">
+<div style="font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#9B9BA4">Mean Time to Contain</div>
+<div style="font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-size:60px;font-weight:600;line-height:1">18<span style="font-size:28px;color:#9B9BA4;margin-left:4px">min</span></div>
+<div style="font-size:13px;color:#9B9BA4"><span style="color:#4ADE80;font-weight:600">6 min faster</span> than last week</div>
+</div>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:16px">
+<section class="panel" style="flex:3 1 480px;min-width:0;padding:22px;display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px">
+<h2 style="margin:0;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-size:22px;font-weight:600;letter-spacing:.03em">Threats detected per day</h2>
+<span style="font-size:12px;color:#9B9BA4">Last 7 days</span>
+</div>
+<svg viewBox="0 0 600 230" style="width:100%;height:auto;display:block" role="img" aria-label="Line chart of threats detected per day: Mon 8, Tue 14, Wed 11, Thu 22, Fri 17, Sat 26, Sun 19">
+<g stroke="#232327" stroke-width="1"><line x1="48" y1="190" x2="590" y2="190"></line><line x1="48" y1="140" x2="590" y2="140"></line><line x1="48" y1="90" x2="590" y2="90"></line><line x1="48" y1="40" x2="590" y2="40"></line></g>
+<g font-family="IBM Plex Mono, monospace" font-size="12" fill="#9B9BA4" text-anchor="end"><text x="38" y="194">0</text><text x="38" y="144">10</text><text x="38" y="94">20</text><text x="38" y="44">30</text></g>
+<path d="M48 150 L135 120 L222 135 L309 80 L396 105 L483 60 L570 95 L570 190 L48 190 Z" fill="rgba(255,59,63,0.12)"></path>
+<path d="M48 150 L135 120 L222 135 L309 80 L396 105 L483 60 L570 95" fill="none" stroke="#FF3B3F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"></path>
+<circle cx="570" cy="95" r="10" fill="rgba(255,59,63,0.22)"></circle>
+<circle cx="570" cy="95" r="5" fill="#FF3B3F"></circle>
+<text x="570" y="76" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="500" fill="#EDEDEF" text-anchor="middle">19</text>
+<g font-family="IBM Plex Mono, monospace" font-size="12" fill="#9B9BA4" text-anchor="middle"><text x="48" y="214">Mon</text><text x="135" y="214">Tue</text><text x="222" y="214">Wed</text><text x="309" y="214">Thu</text><text x="396" y="214">Fri</text><text x="483" y="214">Sat</text><text x="570" y="214">Sun</text></g>
+</svg>
+</section>
+
+<section class="panel" style="flex:2 1 320px;min-width:0;padding:22px;display:flex;flex-direction:column;gap:22px">
+<div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px">
+<h2 style="margin:0;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-size:22px;font-weight:600;letter-spacing:.03em">Open incidents by severity</h2>
+<span style="font-size:12px;color:#9B9BA4">14 total</span>
+</div>
+<div style="display:flex;flex-direction:column;gap:22px;padding-top:6px">
+<div style="display:flex;align-items:center;gap:14px"><span style="flex:0 0 68px;font-size:13px;color:#9B9BA4">Critical</span><div style="flex:1;min-width:0;height:12px;border-radius:6px;background:#1C1C20"><div style="width:60%;height:12px;border-radius:6px;background:#FF3B3F"></div></div><span style="flex:0 0 24px;text-align:right;font-family:'IBM Plex Mono',monospace;font-size:13px">3</span></div>
+<div style="display:flex;align-items:center;gap:14px"><span style="flex:0 0 68px;font-size:13px;color:#9B9BA4">High</span><div style="flex:1;min-width:0;height:12px;border-radius:6px;background:#1C1C20"><div style="width:80%;height:12px;border-radius:6px;background:#FF9142"></div></div><span style="flex:0 0 24px;text-align:right;font-family:'IBM Plex Mono',monospace;font-size:13px">4</span></div>
+<div style="display:flex;align-items:center;gap:14px"><span style="flex:0 0 68px;font-size:13px;color:#9B9BA4">Medium</span><div style="flex:1;min-width:0;height:12px;border-radius:6px;background:#1C1C20"><div style="width:100%;height:12px;border-radius:6px;background:#F5C542"></div></div><span style="flex:0 0 24px;text-align:right;font-family:'IBM Plex Mono',monospace;font-size:13px">5</span></div>
+<div style="display:flex;align-items:center;gap:14px"><span style="flex:0 0 68px;font-size:13px;color:#9B9BA4">Low</span><div style="flex:1;min-width:0;height:12px;border-radius:6px;background:#1C1C20"><div style="width:40%;height:12px;border-radius:6px;background:#8FA0B8"></div></div><span style="flex:0 0 24px;text-align:right;font-family:'IBM Plex Mono',monospace;font-size:13px">2</span></div>
+</div>
+</section>
+</div>
+
+<section class="panel" style="padding:22px 22px 8px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+<h2 style="margin:0;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-size:22px;font-weight:600;letter-spacing:.03em">Recent Activity</h2>
+<button type="button" class="btn sm">View All</button>
+</div>
+<div style="display:flex;flex-direction:column">
+
+<div class="row" style="display:flex;align-items:center;gap:16px;padding:14px 6px">
+<span style="flex:0 0 52px;font-family:'IBM Plex Mono',monospace;font-size:13px;color:#9B9BA4">02:36</span>
+<span class="dot critical"></span>
+<span style="flex:1;min-width:0">AI agent proposed containment for INC-2041. Waiting for analyst approval.</span>
+</div>
+
+<div class="row" style="display:flex;align-items:center;gap:16px;padding:14px 6px">
+<span style="flex:0 0 52px;font-family:'IBM Plex Mono',monospace;font-size:13px;color:#9B9BA4">02:34</span>
+<span class="dot critical"></span>
+<span style="flex:1;min-width:0">New incident INC-2041 opened: admin policy attached to svc-deploy.</span>
+</div>
+
+<div class="row" style="display:flex;align-items:center;gap:16px;padding:14px 6px">
+<span style="flex:0 0 52px;font-family:'IBM Plex Mono',monospace;font-size:13px;color:#9B9BA4">01:58</span>
+<span class="dot good"></span>
+<span style="flex:1;min-width:0">Public access removed from bucket logs-archive-prod.</span>
+</div>
+
+<div class="row" style="display:flex;align-items:center;gap:16px;padding:14px 6px">
+<span style="flex:0 0 52px;font-family:'IBM Plex Mono',monospace;font-size:13px;color:#9B9BA4">01:12</span>
+<span class="dot low"></span>
+<span style="flex:1;min-width:0">Simulation SIM-17 finished. 9 of 10 attack steps were detected.</span>
+</div>
+
+<div class="row" style="display:flex;align-items:center;gap:16px;padding:14px 6px">
+<span style="flex:0 0 52px;font-family:'IBM Plex Mono',monospace;font-size:13px;color:#9B9BA4">00:47</span>
+<span class="dot high"></span>
+<span style="flex:1;min-width:0">Suspicious Lambda invocation linked to INC-2038.</span>
+</div>
+
+<div class="row" style="display:flex;align-items:center;gap:16px;padding:14px 6px">
+<span style="flex:0 0 52px;font-family:'IBM Plex Mono',monospace;font-size:13px;color:#9B9BA4">00:20</span>
+<span class="dot low"></span>
+<span style="flex:1;min-width:0">Local LLM reloaded. Response time is back to normal.</span>
+</div>
+
+</div>
+</section>
+
+</main>
+</div>
+</div>
+</body>
+</html>

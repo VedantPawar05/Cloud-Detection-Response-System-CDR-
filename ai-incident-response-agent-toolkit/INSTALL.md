@@ -1,202 +1,135 @@
-# Installation
+# Installation & Quickstart Guide
 
-> Get from `git clone` to a rendered `report.html` in about 3 minutes.
->
-> **DEVEL GROUP · Red Spears Labs · https://www.devel.group · Apache-2.0**
+> Quick guide to get the **Cloud Detection & Response System (CDR)** up and running locally.
 
 ---
 
-## Prerequisites
+## 1. System Requirements & Prerequisites
 
-| Tool | Why | Verify |
-|------|-----|--------|
-| **Python 3.10+** | The `ir-agent` CLI + telemetry tools | `python --version` |
-| **Docker + Docker Compose** | The 5 enrichment microservices | `docker --version` / `docker compose version` |
-| **Anthropic API key** | Drives the Claude tool-use loop (`claude-opus-4-7`) | console.anthropic.com → API Keys |
-
-Optional:
-
-| Tool | Why |
-|------|-----|
-| VirusTotal API key | Real IOC reputation (free tier OK) |
-| AbuseIPDB API key  | Real IP abuse scores (free tier OK) |
-| Shodan API key     | Real host posture (paid recommended for IR) |
-| AWS credentials    | Live CloudTrail / GuardDuty / VPC flow queries |
-| Azure SPN creds    | Live Entra / Sentinel / Graph queries |
-
-The sample-mode walkthrough below works **without any of the optional
-items** — only the Anthropic key is needed end-to-end.
+| Requirement | Purpose | Verification |
+| :--- | :--- | :--- |
+| **Python 3.10+** | CDR Backend, Detection/Correlation Engine, and CLI | `python --version` |
+| **Node.js 18+ & npm** | Next.js Analyst Dashboard | `node --version` / `npm --version` |
+| **Ollama** | Local LLM inference server | `ollama --version` |
+| **`qwen2.5:1.5b` model** | Small local language model for GenAI investigation | `ollama list` |
 
 ---
 
-## 1. Clone
+## 2. Setup Ollama (Local GenAI)
 
-```bash
-git clone https://github.com/develgroup/ai-incident-response-agent-toolkit.git
-cd ai-incident-response-agent-toolkit
-```
-
----
-
-## 2. Configure environment
-
-```bash
-cp .env.example .env
-```
-
-Edit `.env` and at minimum set:
-
-```ini
-ANTHROPIC_API_KEY=sk-ant-...
-IR_AGENT_MODEL=claude-opus-4-7
-```
-
-If you have them, also add:
-
-```ini
-VIRUSTOTAL_API_KEY=...
-ABUSEIPDB_API_KEY=...
-SHODAN_API_KEY=...
-```
-
-Otherwise, the enrichment services start up and return structured `503 — not
-configured` responses — the agent sees them as "data unavailable" and routes
-around them. The investigation still runs.
+1. Start the Ollama background service:
+   ```bash
+   ollama serve
+   ```
+2. Pull the required small local model:
+   ```bash
+   ollama pull qwen2.5:1.5b
+   ```
+3. Verify the model is available:
+   ```bash
+   ollama run qwen2.5:1.5b "Hello"
+   ```
 
 ---
 
-## 3. Bring up enrichment microservices
+## 3. Setup the Sibling Simulated Cloud
 
+The simulated cloud application lives in the sibling directory `simulated-cloud/`.
+
+### A. Start Simulated Cloud Backend (Port 9000)
+Open a terminal in `simulated-cloud/backend`:
 ```bash
-docker compose up -d enrichment-agents
+# Optional virtual environment
+python -m venv .venv
+.\.venv\Scripts\activate  # On Windows
+
+# Install dependencies and start server
+pip install -r requirements.txt
+python run.py
 ```
+*Backend runs at `http://localhost:9000`.*
 
-This builds and starts 5 containers on local ports `8081–8085`:
-
-| Service | Port |
-|---------|------|
-| VirusTotal     | http://localhost:8081 |
-| AbuseIPDB      | http://localhost:8082 |
-| Shodan         | http://localhost:8083 |
-| MalwareBazaar  | http://localhost:8084 |
-| YARA           | http://localhost:8085 |
-
-Sanity-check each:
-
+### B. (Optional) Start Simulated Cloud Frontend (Port 3000)
+Open a terminal in `simulated-cloud/frontend`:
 ```bash
-for port in 8081 8082 8083 8084 8085; do
-  curl -s "http://localhost:$port/health"; echo
-done
+npm install
+npm run dev
 ```
-
-You should see `{"status":"ok",...}` from each.
+*Console runs at `http://localhost:3000`.*
 
 ---
 
-## 4. Install the Python CLI
+## 4. Setup the CDR Application
 
+Open a terminal in `ai-incident-response-agent-toolkit/`:
+
+### A. Setup Python Environment & Backend (Port 8000)
 ```bash
+# Create and activate virtual environment
+python -m venv .venv
+.\.venv\Scripts\activate  # On Windows
+
+# Install CDR package in editable mode
 pip install -e .
+
+# Copy environment file
+cp .env.example .env
+
+# Start FastAPI backend server
+python -m uvicorn web.api.main:app --host 0.0.0.0 --port 8000 --reload
 ```
+*Backend API and Swagger docs available at `http://localhost:8000/docs`.*
 
-This registers the `ir-agent` console script. Verify:
-
+### B. Start CDR Analyst Dashboard (Port 3001)
+Open a terminal in `ai-incident-response-agent-toolkit/web/frontend`:
 ```bash
-ir-agent --help
-ir-agent investigate --help
+npm install
+npm run dev -- -p 3001
+```
+*Analyst Dashboard runs at `http://localhost:3001`.*
+
+---
+
+## 5. Running the Demo & CLI Commands
+
+### Option 1: Via the Web Dashboard (Recommended)
+1. Open [http://localhost:3001](http://localhost:3001) in your browser.
+2. Click **"Run Full Demo"**.
+3. Watch the real-time simulation execute, detections trigger, and the GenAI investigation stream.
+4. When prompted, click **"Approve Containment"** to execute simulated cloud state changes.
+5. Review the post-containment verification confirming `ACCESS DENIED` and download incident reports.
+
+### Option 2: Via the Python CLI
+```bash
+# Run the automated end-to-end demo against simulated cloud
+ir-agent demo --mode external --cloud-url http://localhost:9000
+
+# Non-interactive / fast mode (for CI or automated evaluation)
+ir-agent demo --fast --yes
+
+# Offline sample investigation
+ir-agent investigate --signal alerts/aws-guardduty-cred-exfil.json --sample --enrich none
 ```
 
 ---
 
-## 5. Run the demo investigation (sample dataset, no cloud creds needed)
+## 6. Running Tests
 
-The repo ships with a synthetic AWS breach (leaked IAM key → snapshot
-exfiltration to an external account) and a synthetic Azure breach (AiTM
-token replay → privileged SPN credential abuse).
-
+From `ai-incident-response-agent-toolkit/`:
 ```bash
-# AWS leaked-key sample
-ir-agent investigate \
-  --signal alerts/aws-guardduty-cred-exfil.json \
-  --sample
-
-# Azure AiTM sample
-ir-agent investigate \
-  --signal alerts/azure-aitm-token-replay.json \
-  --sample
+# Run unit and integration tests
+pytest -v
 ```
-
-The CLI streams progress (`validating... expanding... mapping ATT&CK...`)
-and writes:
-
-- `out/report.html` — interactive attack-graph report
-- `out/report.json` — machine-readable graph + staged-action payload
-
-Open `out/report.html` in any browser.
-
----
-
-## 6. Selecting a subset of tools (flags)
-
-```bash
-# AWS only, VirusTotal-only enrichment
-ir-agent investigate --signal alerts/aws-guardduty-cred-exfil.json \
-                     --sample --cloud aws --enrich virustotal
-
-# Multiple enrichment providers via short aliases
-#   vt = virustotal · ai = abuseipdb · sh = shodan · mb = malwarebazaar
-ir-agent investigate --signal alerts/aws-guardduty-cred-exfil.json \
-                     --sample --enrich vt,ai,sh
-
-# Disable enrichment entirely (telemetry + reasoning only)
-ir-agent investigate --signal alerts/aws-guardduty-cred-exfil.json \
-                     --sample --enrich none
-```
-
-| Flag | Default | What it does |
-|------|---------|--------------|
-| `--cloud` | inferred from signal | Forces AWS / Azure / GCP routing. |
-| `--enrich` | `all` | Subset of enrichment providers. Comma list, aliases, `all`, or `none`. |
-| `--sample` / `--live` | `--live` | `--sample` reads from `sample-telemetry/` (no cloud calls). |
-| `--out` | `./out` | Output directory for `report.html` + `report.json`. |
-
----
-
-## 7. Run a real investigation
-
-Once you have AWS or Azure credentials wired into `.env`, drop `--sample`
-and provide a real Point A signal:
-
-```bash
-ir-agent investigate --signal alerts/your-real-signal.json --cloud aws
-```
-
-Custom `TenantProfile`s go in `config/tenant.aws.yaml` and
-`config/tenant.azure.yaml` (copy the `tenant.example.*.yaml` templates).
-
----
-
-## 8. Tear down
-
-```bash
-docker compose down
-```
-
-The Python CLI has no daemon — nothing else to stop.
 
 ---
 
 ## Troubleshooting
 
-| Symptom | Fix |
-|---------|-----|
-| `docker compose up` fails — port already in use | Edit `docker-compose.yml` to remap ports `8081–8085`. |
-| `/health` returns 500 on a service | Check `docker compose logs <service>`. Usually a key-missing path that the latest images already handle gracefully — rebuild with `docker compose build --no-cache <service>`. |
-| `ir-agent: command not found` | Re-run `pip install -e .` inside an active virtualenv. |
-| `anthropic.AuthenticationError` | `ANTHROPIC_API_KEY` not set or wrong. |
-| The report shows `unknown` for many nodes | The model could not get a second source — check enrichment-service logs; this is the two-source rule kicking in correctly. |
+| Symptom | Cause | Solution |
+| :--- | :--- | :--- |
+| `Simulated Cloud is unreachable at http://localhost:9000` | Simulated cloud backend is not running | Start `simulated-cloud/backend/run.py`. |
+| `Ollama connection failed (http://localhost:11434)` | Ollama service is offline | Run `ollama serve` in a terminal. |
+| `Model qwen2.5:1.5b not found` | Model has not been downloaded | Run `ollama pull qwen2.5:1.5b`. |
+| `Port 3000 already in use` | `simulated-cloud` frontend is running on 3000 | Run CDR dashboard with `npm run dev -- -p 3001`. |
+| `ir-agent: command not found` | Virtualenv not active or package not installed | Activate `.venv` and run `pip install -e .`. |
 
----
-
-*Built and maintained by Camilo Fernández · Devel Group · Red Spears Labs ·
-https://www.devel.group*

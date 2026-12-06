@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloud Console | CDR System</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#0A0A0B}
+a{color:inherit;text-decoration:none}
+button,input{font-family:inherit}
+:focus-visible{outline:2px solid #FF3B3F;outline-offset:2px}
+.nav{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:6px;color:#9B9BA4;font-size:14px}
+.nav:hover{background:#17171A;color:#EDEDEF}
+.nav.on{background:rgba(255,59,63,.12);color:#FF3B3F;font-weight:600}
+.panel{background:#131315;border:1px solid #232327;border-radius:8px}
+.row{border-top:1px solid #1C1C20}
+.row:hover{background:#17171A}
+.pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:12px;font-size:12px;font-weight:600;white-space:nowrap}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.critical{color:#FF3B3F;background:rgba(255,59,63,.14)}
+.high{color:#FF9142;background:rgba(255,145,66,.14)}
+.medium{color:#F5C542;background:rgba(245,197,66,.13)}
+.low{color:#8FA0B8;background:rgba(143,160,184,.14)}
+.good{color:#4ADE80;background:rgba(74,222,128,.12)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+</style>
+</head>
+<body>
+<div style="display:flex;flex-wrap:wrap;min-height:900px;background:#0A0A0B;color:#EDEDEF;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:14px;line-height:1.5">
+
+<aside style="flex:0 0 240px;width:240px;box-sizing:border-box;background:#0E0E10;border-right:1px solid #232327;padding:24px 16px;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;align-items:center;gap:12px;padding:0 6px">
+<svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5l8-3z" fill="#D81F26"></path><path d="M12 7l3.5 2v4l-3.5 3.5L8.5 13V9L12 7z" fill="#0A0A0B"></path></svg>
+<div style="display:flex;flex-direction:column;line-height:1.1"><span style="font-family: &quot;Barlow Condensed&quot;, &quot;Arial Narrow&quot;, sans-serif; font-size: 24px; font-weight: 700; letter-spacing: 0.12em">CDR SYSTEM</span></div>
+</div>
+<nav style="display:flex;flex-direction:column;gap:2px">
+<a class="nav" href="index.html">Dashboard</a>
+<a class="nav" href="incidents.html">Incidents</a>
+<a class="nav" href="attack-timeline.html">Attack Timeline</a>
+<a class="nav" href="audit-logs.html">Audit Logs</a>
+<a class="nav on" href="cloud-console.html">Cloud Console</a>
+<a class="nav" href="reports.html">Reports</a>
+<a class="nav" href="settings.html">Settings</a>
+</nav>
+</aside>
+
+<div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column">
+
+<header style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 28px;padding:12px 32px;min-height:64px;box-sizing:border-box;border-bottom:1px solid #232327">
+<div style="font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-size:20px;font-weight:600;letter-spacing:.1em;text-transform:uppercase">Cloud Console</div>
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px">
+<div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#9B9BA4"><span class="dot good"></span>Backend <span style="color:#EDEDEF;font-weight:500">Online</span></div>
+<div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#9B9BA4"><span class="dot good"></span>Local LLM <span style="color:#EDEDEF;font-weight:500">Ready</span></div>
+<button type="button" aria-label="Profile" style="width:40px;height:40px;border-radius:50%;border:1px solid #2E2E33;background:#131315;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9B9BA4" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"></path></svg></button>
+</div>
+</header>
+
+<main style="padding:32px">
+
+<section class="panel" style="padding:24px 24px 12px;display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;flex-direction:column;gap:4px">
+<h2 style="margin:0;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-size:28px;font-weight:600;letter-spacing:.02em">Cloud Console</h2>
+<span style="font-size:13px;color:#9B9BA4">Resources in the monitored account and who can reach them.</span>
+</div>
+<div style="display:flex;flex-direction:column">
+
+<div class="row" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;padding:16px 8px;min-height:68px;box-sizing:border-box">
+<div style="display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 260px">
+<span style="font-family:'IBM Plex Mono',monospace;font-size:15px;font-weight:500;overflow-wrap:anywhere">finance-backups</span>
+<span style="font-size:13px;color:#9B9BA4">S3 bucket, ap-south-1</span>
+</div>
+<span style="flex:0 0 150px;font-size:13px;color:#9B9BA4">Scanned 2 min ago</span>
+<span style="flex:0 0 120px;display:flex;justify-content:flex-end"><span class="pill critical">Public</span></span>
+</div>
+
+<div class="row" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;padding:16px 8px;min-height:68px;box-sizing:border-box">
+<div style="display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 260px">
+<span style="font-family:'IBM Plex Mono',monospace;font-size:15px;font-weight:500;overflow-wrap:anywhere">gpu-worker-01 to 06</span>
+<span style="font-size:13px;color:#9B9BA4">6 EC2 instances, ap-south-1</span>
+</div>
+<span style="flex:0 0 150px;font-size:13px;color:#9B9BA4">Scanned 2 min ago</span>
+<span style="flex:0 0 120px;display:flex;justify-content:flex-end"><span class="pill critical">Public</span></span>
+</div>
+
+<div class="row" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;padding:16px 8px;min-height:68px;box-sizing:border-box">
+<div style="display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 260px">
+<span style="font-family:'IBM Plex Mono',monospace;font-size:15px;font-weight:500;overflow-wrap:anywhere">svc-deploy</span>
+<span style="font-size:13px;color:#9B9BA4">IAM user, global</span>
+</div>
+<span style="flex:0 0 150px;font-size:13px;color:#9B9BA4">Scanned 4 min ago</span>
+<span style="flex:0 0 120px;display:flex;justify-content:flex-end"><span class="pill high">Elevated</span></span>
+</div>
+
+<div class="row" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;padding:16px 8px;min-height:68px;box-sizing:border-box">
+<div style="display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 260px">
+<span style="font-family:'IBM Plex Mono',monospace;font-size:15px;font-weight:500;overflow-wrap:anywhere">logs-archive-prod</span>
+<span style="font-size:13px;color:#9B9BA4">S3 bucket, ap-south-1</span>
+</div>
+<span style="flex:0 0 150px;font-size:13px;color:#9B9BA4">Scanned 9 min ago</span>
+<span style="flex:0 0 120px;display:flex;justify-content:flex-end"><span class="pill good">Restricted</span></span>
+</div>
+
+<div class="row" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;padding:16px 8px;min-height:68px;box-sizing:border-box">
+<div style="display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 260px">
+<span style="font-family:'IBM Plex Mono',monospace;font-size:15px;font-weight:500;overflow-wrap:anywhere">orders-db-primary</span>
+<span style="font-size:13px;color:#9B9BA4">RDS instance, ap-south-1</span>
+</div>
+<span style="flex:0 0 150px;font-size:13px;color:#9B9BA4">Scanned 9 min ago</span>
+<span style="flex:0 0 120px;display:flex;justify-content:flex-end"><span class="pill good">Restricted</span></span>
+</div>
+
+<div class="row" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;padding:16px 8px;min-height:68px;box-sizing:border-box">
+<div style="display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 260px">
+<span style="font-family:'IBM Plex Mono',monospace;font-size:15px;font-weight:500;overflow-wrap:anywhere">image-resizer</span>
+<span style="font-size:13px;color:#9B9BA4">Lambda function, ap-south-1</span>
+</div>
+<span style="flex:0 0 150px;font-size:13px;color:#9B9BA4">Scanned 12 min ago</span>
+<span style="flex:0 0 120px;display:flex;justify-content:flex-end"><span class="pill good">Restricted</span></span>
+</div>
+
+<div class="row" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;padding:16px 8px;min-height:68px;box-sizing:border-box">
+<div style="display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 260px">
+<span style="font-family:'IBM Plex Mono',monospace;font-size:15px;font-weight:500;overflow-wrap:anywhere">bastion-host</span>
+<span style="font-size:13px;color:#9B9BA4">EC2 instance, ap-south-1</span>
+</div>
+<span style="flex:0 0 150px;font-size:13px;color:#9B9BA4">Scanned 12 min ago</span>
+<span style="flex:0 0 120px;display:flex;justify-content:flex-end"><span class="pill good">Restricted</span></span>
+</div>
+
+<div class="row" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;padding:16px 8px;min-height:68px;box-sizing:border-box">
+<div style="display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 260px">
+<span style="font-family:'IBM Plex Mono',monospace;font-size:15px;font-weight:500;overflow-wrap:anywhere">legacy-reports-bucket</span>
+<span style="font-size:13px;color:#9B9BA4">S3 bucket, us-east-1</span>
+</div>
+<span style="flex:0 0 150px;font-size:13px;color:#9B9BA4">Scanned 1 hour ago</span>
+<span style="flex:0 0 120px;display:flex;justify-content:flex-end"><span class="pill medium">Quarantined</span></span>
+</div>
+
+<div class="row" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;padding:16px 8px;min-height:68px;box-sizing:border-box">
+<div style="display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 260px">
+<span style="font-family:'IBM Plex Mono',monospace;font-size:15px;font-weight:500;overflow-wrap:anywhere">sim-target-01</span>
+<span style="font-size:13px;color:#9B9BA4">EC2 instance, sandbox</span>
+</div>
+<span style="flex:0 0 150px;font-size:13px;color:#9B9BA4">Scanned 1 hour ago</span>
+<span style="flex:0 0 120px;display:flex;justify-content:flex-end"><span class="pill low">Isolated</span></span>
+</div>
+
+</div>
+</section>
+
+</main>
+</div>
+</div>
+</body>
+</html>

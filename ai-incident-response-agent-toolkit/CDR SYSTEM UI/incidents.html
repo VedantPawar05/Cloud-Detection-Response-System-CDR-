@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Incidents | CDR System</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#0A0A0B}
+a{color:inherit;text-decoration:none}
+button,input{font-family:inherit}
+:focus-visible{outline:2px solid #FF3B3F;outline-offset:2px}
+::placeholder{color:#7A7A83}
+.nav{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:6px;color:#9B9BA4;font-size:14px}
+.nav:hover{background:#17171A;color:#EDEDEF}
+.nav.on{background:rgba(255,59,63,.12);color:#FF3B3F;font-weight:600}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:6px;border:1px solid #2E2E33;background:transparent;color:#EDEDEF;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#1A1A1E}
+.btn.primary{background:#D81F26;border-color:#D81F26;color:#fff;font-weight:600}
+.btn.primary:hover{background:#EF2D34}
+.btn.sm{min-height:36px;padding:0 14px;font-size:13px}
+.btn.on{background:rgba(255,59,63,.12);border-color:#FF3B3F;color:#FF3B3F}
+.panel{background:#131315;border:1px solid #232327;border-radius:8px}
+.row{border-top:1px solid #1C1C20}
+.row:hover{background:#17171A}
+.row.sel{background:rgba(255,59,63,.08)}
+.pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:12px;font-size:12px;font-weight:600;white-space:nowrap}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.critical{color:#FF3B3F;background:rgba(255,59,63,.14)}
+.high{color:#FF9142;background:rgba(255,145,66,.14)}
+.medium{color:#F5C542;background:rgba(245,197,66,.13)}
+.low{color:#8FA0B8;background:rgba(143,160,184,.14)}
+.good{color:#4ADE80;background:rgba(74,222,128,.12)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+</style>
+</head>
+<body>
+<div style="display:flex;flex-wrap:wrap;min-height:1380px;background:#0A0A0B;color:#EDEDEF;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:14px;line-height:1.5">
+
+<aside style="flex:0 0 240px;width:240px;box-sizing:border-box;background:#0E0E10;border-right:1px solid #232327;padding:24px 16px;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;align-items:center;gap:12px;padding:0 6px">
+<svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5l8-3z" fill="#D81F26"></path><path d="M12 7l3.5 2v4l-3.5 3.5L8.5 13V9L12 7z" fill="#0A0A0B"></path></svg>
+<div style="display:flex;flex-direction:column;line-height:1.1"><span style="font-family: &quot;Barlow Condensed&quot;, &quot;Arial Narrow&quot;, sans-serif; font-size: 24px; font-weight: 700; letter-spacing: 0.12em">CDR SYSTEM</span></div>
+</div>
+<nav style="display:flex;flex-direction:column;gap:2px">
+<a class="nav" href="index.html">Dashboard</a>
+<a class="nav on" href="incidents.html">Incidents</a>
+<a class="nav" href="attack-timeline.html">Attack Timeline</a>
+<a class="nav" href="audit-logs.html">Audit Logs</a>
+<a class="nav" href="cloud-console.html">Cloud Console</a>
+<a class="nav" href="reports.html">Reports</a>
+<a class="nav" href="settings.html">Settings</a>
+</nav>
+</aside>
+
+<div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column">
+
+<header style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 28px;padding:12px 32px;min-height:64px;box-sizing:border-box;border-bottom:1px solid #232327">
+<div style="font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-size:20px;font-weight:600;letter-spacing:.1em;text-transform:uppercase">Incidents</div>
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px">
+<div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#9B9BA4"><span class="dot good"></span>Backend <span style="color:#EDEDEF;font-weight:500">Online</span></div>
+<div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#9B9BA4"><span class="dot good"></span>Local LLM <span style="color:#EDEDEF;font-weight:500">Ready</span></div>
+<button type="button" aria-label="Profile" style="width:40px;height:40px;border-radius:50%;border:1px solid #2E2E33;background:#131315;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9B9BA4" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"></path></svg></button>
+</div>
+</header>
+
+<main style="padding:32px;display:flex;flex-direction:column;gap:28px">
+
+<section class="panel" style="padding:22px 22px 10px;display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px">
+<h2 style="margin:0;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-size:28px;font-weight:600;letter-spacing:.02em">Incidents</h2>
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px">
+<input type="text" id="incident-search" aria-label="Search incidents" placeholder="Search incidents" style="height:36px;box-sizing:border-box;width:240px;max-width:100%;padding:0 12px;border-radius:6px;border:1px solid #2E2E33;background:#0A0A0B;color:#EDEDEF;font-size:13px">
+<button type="button" class="btn sm on">All</button>
+<button type="button" class="btn sm">Critical</button>
+<button type="button" class="btn sm">High</button>
+<button type="button" class="btn sm">Open</button>
+</div>
+</div>
+<div style="overflow-x:auto">
+<div role="table" aria-label="Incidents" style="min-width:1040px">
+<div role="row" style="display:grid;grid-template-columns:110px minmax(260px,2fr) 100px 130px 130px 170px 120px;column-gap:16px;padding:10px 12px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#9B9BA4">
+<span role="columnheader">ID</span><span role="columnheader">Title</span><span role="columnheader">Severity</span><span role="columnheader">Source</span><span role="columnheader">Detected</span><span role="columnheader">Status</span><span role="columnheader"></span>
+</div>
+
+<div role="row" class="row sel" style="display:grid;grid-template-columns:110px minmax(260px,2fr) 100px 130px 130px 170px 120px;column-gap:16px;align-items:center;padding:12px;min-height:60px;box-sizing:border-box">
+<span role="cell" style="font-family:'IBM Plex Mono',monospace;font-size:13px;color:#9B9BA4">INC-2041</span>
+<span role="cell" style="font-weight:500">Admin policy attached to svc-deploy</span>
+<span role="cell"><span class="pill critical">Critical</span></span>
+<span role="cell" style="color:#9B9BA4">IAM</span>
+<span role="cell" style="font-family:'IBM Plex Mono',monospace;font-size:13px;color:#9B9BA4">02:34 today</span>
+<span role="cell"><span class="pill medium">Awaiting approval</span></span>
+<span role="cell" style="text-align:right"><button type="button" class="btn sm">View Details</button></span>
+</div>
+
+<div role="row" class="row " style="display:grid;grid-template-columns:110px minmax(260px,2fr) 100px 130px 130px 170px 120px;column-gap:16px;align-items:center;padding:12px;min-height:60px;box-sizing:border-box">
+<span role="cell" style="font-family:'IBM Plex Mono',monospace;font-size:13px;color:#9B9BA4">INC-2040</span>
+<span role="cell" style="font-weight:500">Console login from a new country</span>
+<span role="cell"><span class="pill high">High</span></span>
+<span role="cell" style="color:#9B9BA4">CloudTrail</span>
+<span role="cell" style="font-family:'IBM Plex Mono',monospace;font-size:13px;color:#9B9BA4">02:14 today</span>
+<span role="cell"><span class="pill high">Investigating</span></span>
+<span role="cell" style="text-align:right"><button type="button" class="btn sm">View Details</button></span>
+</div>
+
+<div role="row" class="row " style="display:grid;grid-template-columns:110px minmax(260px,2fr) 100px 130px 130px 170px 120px;column-gap:16px;align-items:center;padding:12px;min-height:60px;box-sizing:border-box">
+<span role="cell" style="font-family:'IBM Plex Mono',monospace;font-size:13px;color:#9B9BA4">INC-2039</span>
+<span role="cell" style="font-weight:500">Public bucket policy on finance-backups</span>
+<span role="cell"><span class="pill critical">Critical</span></span>
+<span role="cell" style="color:#9B9BA4">S3</span>
+<span role="cell" style="font-family:'IBM Plex Mono',monospace;font-size:13px;color:#9B9BA4">01:52 today</span>
+<span role="cell"><span class="pill critical">Open</span></span>
+<span role="cell" style="text-align:right"><button type="button" class="btn sm">View Details</button></span>
+</div>
+
+<div role="row" class="row " style="display:grid;grid-template-columns:110px minmax(260px,2fr) 100px 130px 130px 170px 120px;column-gap:16px;align-items:center;padding:12px;min-height:60px;box-sizing:border-box">
+<span role="cell" style="font-family:'IBM Plex Mono',monospace;font-size:13px;color:#9B9BA4">INC-2038</span>
+<span role="cell" style="font-weight:500">Burst of suspicious Lambda invocations</span>
+<span role="cell"><span class="pill high">High</span></span>
+<span role="cell" style="color:#9B9BA4">Lambda</span>
+<span role="cell" style="font-family:'IBM Plex Mono',monospace;font-size:13px;color:#9B9BA4">00:47 today</span>
+<span role="cell"><span class="pill high">Investigating</span></span>
+<span role="cell" style="text-align:right"><button type="button" class="btn sm">View Details</button></span>
+</div>
+
+<div role="row" class="row " style="display:grid;grid-template-columns:110px minmax(260px,2fr) 100px 130px 130px 170px 120px;column-gap:16px;align-items:center;padding:12px;min-height:60px;box-sizing:border-box">
+<span role="cell" style="font-family:'IBM Plex Mono',monospace;font-size:13px;color:#9B9BA4">INC-2037</span>
+<span role="cell" style="font-weight:500">GPU instances launched in ap-south-1</span>
+<span role="cell"><span class="pill medium">Medium</span></span>
+<span role="cell" style="color:#9B9BA4">EC2</span>
+<span role="cell" style="font-family:'IBM Plex Mono',monospace;font-size:13px;color:#9B9BA4">23:20 yesterday</span>
+<span role="cell"><span class="pill good">Contained</span></span>
+<span role="cell" style="text-align:right"><button type="button" class="btn sm">View Details</button></span>
+</div>
+
+<div role="row" class="row " style="display:grid;grid-template-columns:110px minmax(260px,2fr) 100px 130px 130px 170px 120px;column-gap:16px;align-items:center;padding:12px;min-height:60px;box-sizing:border-box">
+<span role="cell" style="font-family:'IBM Plex Mono',monospace;font-size:13px;color:#9B9BA4">INC-2036</span>
+<span role="cell" style="font-weight:500">Repeated failed SSH logins on bastion host</span>
+<span role="cell"><span class="pill low">Low</span></span>
+<span role="cell" style="color:#9B9BA4">VPC Flow Logs</span>
+<span role="cell" style="font-family:'IBM Plex Mono',monospace;font-size:13px;color:#9B9BA4">21:05 yesterday</span>
+<span role="cell"><span class="pill low">Resolved</span></span>
+<span role="cell" style="text-align:right"><button type="button" class="btn sm">View Details</button></span>
+</div>
+
+</div>
+</div>
+</section>
+
+<section class="panel" style="padding:24px;display:flex;flex-direction:column;gap:24px">
+<div style="display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:14px">
+<div style="display:flex;flex-direction:column;gap:4px;min-width:0">
+<span style="font-family:'IBM Plex Mono',monospace;font-size:13px;color:#9B9BA4">INC-2041</span>
+<h2 style="margin:0;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-size:30px;font-weight:600;line-height:1.15;letter-spacing:.01em">Admin policy attached to svc-deploy</h2>
+</div>
+<span class="pill medium">Awaiting approval</span>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:32px">
+<div style="flex:3 1 380px;min-width:0;display:flex;flex-direction:column;gap:18px">
+<div style="font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#9B9BA4">AI investigation</div>
+<p style="margin:0;max-width:68ch">Ten minutes after a console login from an address not seen in the last 90 days, the access key for svc-deploy attached AdministratorAccess to itself. Six GPU instances started in ap-south-1 within five minutes, which matches a crypto-mining pattern.</p>
+<p style="margin:0;max-width:68ch">The same identity then changed the policy on finance-backups to allow public reads. The agent rates this as a single compromised credential, not an insider action, and recommends containing it now.</p>
+<div style="font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#9B9BA4;margin-top:6px">Proposed containment</div>
+<ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;max-width:68ch">
+<li>Disable the access key for svc-deploy.</li>
+<li>Stop the six unknown instances and snapshot their volumes.</li>
+<li>Restore the private bucket policy on finance-backups.</li>
+</ol>
+</div>
+<div style="flex:2 1 320px;min-width:0;display:flex;flex-direction:column;gap:12px">
+<div style="font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#9B9BA4">Evidence</div>
+<div style="background:#0A0A0B;border:1px solid #232327;border-radius:6px;padding:6px 14px;display:flex;flex-direction:column">
+
+<div style="display:flex;flex-direction:column;gap:2px;padding:12px 0;border-top:1px solid #1C1C20">
+<span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#FF3B3F">02:14:07 UTC</span>
+<span style="font-family:'IBM Plex Mono',monospace;font-size:13px;overflow-wrap:anywhere">ConsoleLogin from 203.0.113.42, new location</span>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:2px;padding:12px 0;border-top:1px solid #1C1C20">
+<span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#FF3B3F">02:19:48 UTC</span>
+<span style="font-family:'IBM Plex Mono',monospace;font-size:13px;overflow-wrap:anywhere">AttachUserPolicy AdministratorAccess on svc-deploy</span>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:2px;padding:12px 0;border-top:1px solid #1C1C20">
+<span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#FF3B3F">02:23:12 UTC</span>
+<span style="font-family:'IBM Plex Mono',monospace;font-size:13px;overflow-wrap:anywhere">RunInstances x6 p3.2xlarge in ap-south-1</span>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:2px;padding:12px 0;border-top:1px solid #1C1C20">
+<span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#FF3B3F">02:31:55 UTC</span>
+<span style="font-family:'IBM Plex Mono',monospace;font-size:13px;overflow-wrap:anywhere">PutBucketPolicy on finance-backups</span>
+</div>
+
+</div>
+</div>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:12px;padding-top:20px;border-top:1px solid #232327">
+<button type="button" class="btn">Reject</button>
+<button type="button" class="btn primary">Approve Containment</button>
+</div>
+</section>
+
+</main>
+</div>
+</div>
+</body>
+</html>

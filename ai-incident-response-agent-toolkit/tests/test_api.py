@@ -68,15 +68,15 @@ def test_simulation_and_containment_pipeline(client):
     assert resp.status_code == 200
     assert resp.json()["status"] == "simulating"
 
-    # Wait for background thread to reach awaiting_approval
+    # Wait for background thread to reach autonomous containment (or awaiting_approval)
     for _ in range(50):
         time.sleep(0.1)
         st = client.get("/api/demo/state").json()
-        if st["status"] == "awaiting_approval":
+        if st["status"] in ("contained", "awaiting_approval"):
             break
 
     state = client.get("/api/demo/state").json()
-    assert state["status"] == "awaiting_approval", f"Expected awaiting_approval, got {state['status']}"
+    assert state["status"] in ("contained", "awaiting_approval"), f"Expected contained, got {state['status']}"
     assert state["events_count"] >= 7
     assert state["incident"] is not None
     inc_id = state["incident"]["incident_id"]
